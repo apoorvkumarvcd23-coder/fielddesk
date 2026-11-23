@@ -131,7 +131,7 @@ disables `.env` loading for explicit environment-driven tools and isolated demos
   does not move a newer requested target backwards.
 - Jobs are unique by version and embedding space. PostgreSQL claims use `FOR
   UPDATE SKIP LOCKED`; SQLite serializes claims with `BEGIN IMMEDIATE`.
-- A normal lease lasts 300 seconds. Restarted workers reclaim expired leases.
+- A normal lease lasts 300 seconds, renewed between batches. Restarted workers reclaim expired leases.
   Publication checks both the token and deadline, writes all chunks/vectors and
   the ready pointer in one transaction, and cannot replace a newer desired
   version with an older completion. There is no partial ready index on failure.
@@ -199,3 +199,45 @@ demo and Qwen readiness probe pass; readiness is not RAG answer-quality evidence
 The current-commit CI separately runs the full suite on SQLite and pgvector plus
 actual model/pgvector and app-process/browser workflows. Full held-out evaluation
 and December v1 gates remain open.
+
+## Lease renewal and retries — XF02
+
+The worker renews its current lease before each batch (at most eight chunks)
+and after the final batch, before attempting publication. Model calls remain
+outside database write transactions. A long multi-batch job can finish without
+using a retry while each individual adapter call remains within its lease.
+
+```sh
+python index_worker.py once --backend ollama --lease-seconds 300
+python index_worker.py run --backend ollama --lease-seconds 300
+```
+
+The CLI accepts integer durations from 1 through 3600 seconds; default 300.
+Programmatic claim/renew reject booleans, non-numbers, nonfinite values and
+out-of-range durations before changing a job. Renewal locks the job row on
+PostgreSQL; SQLite uses its existing transaction. Only the current running,
+unexpired token can renew. The deadline never decreases, and renewal does not
+increment attempts. Expired, replaced, pending or completed leases cannot revive.
+
+There is no heartbeat during a blocked adapter call. Choose a lease longer
+than the permitted individual call, including digest checks and model transport.
+If a call outlives ownership, the worker stops before further batch inference;
+its completed in-memory vectors cannot publish. An expired job can be reclaimed
+by a new token, which re-embeds and atomically publishes a complete version.
+The previous ready version remains available during failed replacement work.
+Fencing protects publication; model calls may repeat after a crash/reclaim.
+
+Explicit failures persist exponential backoff of 2/4/8 seconds for attempts 1/2/3.
+Pending work cannot claim before its stored available-at time. The third failure
+is terminal; a final expired lease is swept to failed by a subsequent claim.
+Exact ingest replay returns that same job and does not reset attempts or revive
+failed work. Explicit operator requeue remains future scope.
+
+Fourteen new regression cases bring the native suite to 85, including a job
+whose controlled-clock total exceeds its original lease, a competitor while
+embedding is paused, exact expiry and stale-token renewal/failure/publication
+denials. Controlled clocks and deterministic adapters test the lease contract;
+they do not measure real-model speed. The existing actual-model process-crash
+demo and current-commit real pgvector/model/browser CI remain separate evidence.
+All four migrations and the offline 16-case diagnostic are unchanged.
+See [native observations](lease-native-2026-11-24.json).

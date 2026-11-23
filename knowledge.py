@@ -134,7 +134,7 @@ class KnowledgeStore:
                 WHERE dc.version_id=? AND ce.space_id=? ORDER BY dc.ordinal''', (version_id, space_id)).fetchall()]
 
     def claim(self, space_id, lease_seconds=300):
-        if not 1 <= lease_seconds <= 3600:
+        if type(lease_seconds) not in (int, float) or not 1 <= lease_seconds <= 3600:
             raise ValueError('Invalid lease duration')
         now = self.clock()
         with self.db.connect() as conn:
@@ -151,6 +151,19 @@ class KnowledgeStore:
                 lease_token=?,lease_until=? WHERE id=?''', (token, now + lease_seconds, row['id']))
             version = self.db.run(conn, 'SELECT * FROM document_versions WHERE id=?', (row['version_id'],)).fetchone()
             return {**dict(row), 'lease_token': token, 'attempts': row['attempts'] + 1, 'version': dict(version)}
+
+    def renew(self, job, lease_seconds=300):
+        """Extend only a live token, without shortening its deadline or adding an attempt."""
+        if type(lease_seconds) not in (int, float) or not 1 <= lease_seconds <= 3600:
+            raise ValueError('Invalid lease duration')
+        with self.db.connect() as conn:
+            suffix = ' FOR UPDATE' if self.db.postgres else ''
+            current = self.db.run(conn, 'SELECT * FROM index_jobs WHERE id=?' + suffix, (job['id'],)).fetchone()
+            if not self._owns(current, job):
+                return False
+            deadline = max(current['lease_until'], self.clock() + lease_seconds)
+            self.db.run(conn, 'UPDATE index_jobs SET lease_until=? WHERE id=?', (deadline, job['id']))
+        return True
 
     def publish(self, job, space, chunks, vectors):
         validate_vectors(vectors, len(chunks), space.dimensions)
@@ -200,10 +213,14 @@ def run_once(store, embedder, lease_seconds=300):
         vectors = []
         # Model calls occur outside the write transaction and never block API ingestion.
         for start in range(0, len(chunks), 8):
+            if not store.renew(job, lease_seconds):
+                return {'job_id': job['id'], 'outcome': 'lease_lost'}
             batch = chunks[start:start + 8]
             values = embedder.embed([chunk['text'] for chunk in batch])
             validate_vectors(values, len(batch), embedder.space.dimensions)
             vectors.extend(values)
+        if not store.renew(job, lease_seconds):
+            return {'job_id': job['id'], 'outcome': 'lease_lost'}
         published = store.publish(job, embedder.space, chunks, vectors)
         return {'job_id': job['id'], 'outcome': 'ready' if published else 'lease_lost'}
     except Exception as failure:

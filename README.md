@@ -9,6 +9,12 @@ duplicate-content and publication-rollback guarantees; see the
 [indexing contract and regression evidence](docs/INDEXING_RUNBOOK.md#corpus-replacement-and-replay--xf01).
 Held-out evaluation and full December v1.0.0 gates remain open.
 
+**24 November: renewable fenced index leases.** Workers renew ownership between
+embedding batches, stop further inference after losing a lease, and retain
+atomic replacement/replay guarantees. Choose a bounded duration with
+`index_worker.py once --lease-seconds 300`. See
+[lease/retry contracts and checks](docs/INDEXING_RUNBOOK.md#lease-renewal-and-retries--xf02).
+
 The current December v1 plan adds versioned knowledge, document permissions, durable indexing and an evaluated local-model path while retaining the working offline baseline.
 
 See the [implementation plan and acceptance checks](docs/IMPLEMENTATION_PLAN.md).

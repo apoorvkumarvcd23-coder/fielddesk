@@ -1,0 +1,58 @@
+{
+  "recorded_at_utc": "2026-11-23T19:19:54.912794+00:00",
+  "date_asia_kolkata": "2026-11-24",
+  "source_base": "235dffc84691c1875327a473fac57ed2b293c2d7",
+  "source_note": "Native observations cover XF02 in this file history; exact publication commit has separate CI.",
+  "environment": {
+    "platform": "Windows",
+    "python": "3.12.13",
+    "storage": "SQLite",
+    "dependencies": "Fresh requirements-dev installation"
+  },
+  "tests": {
+    "passed": 85,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "new_cases": 14,
+    "before_fix": "Two controlled-clock regressions demonstrated fixed-lease multi-batch failure and extra inference after expiry; renewal/duration cases also failed.",
+    "clock_and_adapter_scope": "Controlled clocks and deterministic adapters verify lease/retry semantics, not real-model speed"
+  },
+  "offline_16_case_diagnostic": "Exact existing results and metrics unchanged",
+  "actual_local_models": {
+    "embedding": {
+      "backend": "ollama",
+      "model": "nomic-embed-text:v1.5",
+      "digest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+      "dimensions": 768,
+      "chunking_version": "chars-600-overlap-80-v1"
+    },
+    "generation": {
+      "model": "qwen3.5:9b",
+      "digest": "6488c96fa5faab64bb65cbd30d4289e20e6130ef535a93ef9a49f42eda893ea7",
+      "response": "READY",
+      "prompt_tokens": 17,
+      "output_tokens": 2
+    },
+    "limits": "Readiness only, not a cited RAG or held-out quality result"
+  },
+  "actual_learned_worker": {
+    "storage": "SQLite",
+    "backend": "ollama",
+    "model": "nomic-embed-text:v1.5",
+    "digest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+    "dimensions": 768,
+    "stored_dimensions_min_max": [
+      768,
+      768
+    ],
+    "crash_exit_code": 23,
+    "replacement_attempt": 2,
+    "exact_replay_no_duplicates": true,
+    "source_offsets_verified": true,
+    "previous_ready_retained_until_replacement": true
+  },
+  "compileall": "passed",
+  "owned_model_server_and_children_stopped": true,
+  "limits": "Native readiness and learned SQLite indexing only; real PostgreSQL/pgvector/RAG/browser are separate current-commit CI. No held-out quality, lease-during-blocked-call heartbeat, exactly-once inference or full December v1 claim."
+}

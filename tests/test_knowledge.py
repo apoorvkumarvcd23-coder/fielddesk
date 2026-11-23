@@ -51,6 +51,145 @@ def test_chunk_offsets_are_deterministic_unicode_characters_with_bounded_overlap
             assert chunk['start_offset'] == chunks[i-1]['end_offset'] - 80
 
 
+def test_multi_batch_progress_renews_lease_without_reclaim_or_partial_replacement(store):
+    first = store.ingest('lease-manual', 'Old', 'Previously ready instructions.')
+    run_once(store, HashEmbedder())
+    job = store.ingest('lease-manual', 'New', 'Replacement instruction. ' * 500)
+    class Paced(HashEmbedder):
+        calls = 0
+        def embed(self, texts):
+            self.calls += 1
+            assert store.document(job['document_id'])['indexes'][0]['ready_version_id'] == first['version_id']
+            assert store.job(job['id'])['indexed_chunks'] == 0
+            store.test_clock[0] += 6  # Each batch fits ten seconds; whole job does not.
+            return super().embed(texts)
+    adapter = Paced()
+    assert run_once(store, adapter, lease_seconds=10)['outcome'] == 'ready'
+    assert adapter.calls >= 3
+    assert store.job(job['id'])['attempts'] == 1
+    assert store.document(job['document_id'])['indexes'][0]['ready_version_id'] == job['version_id']
+    assert run_once(store, HashEmbedder()) is None
+
+
+def test_worker_stops_after_expired_batch_and_replacement_publishes_once(store):
+    job = store.ingest('expired-batch', 'Manual', 'Bounded source chunk. ' * 500)
+    class Expiring(HashEmbedder):
+        calls = 0
+        def embed(self, texts):
+            self.calls += 1
+            store.test_clock[0] += 5
+            return super().embed(texts)
+    adapter = Expiring()
+    assert run_once(store, adapter, lease_seconds=5)['outcome'] == 'lease_lost'
+    assert adapter.calls == 1
+    assert count(store, 'document_chunks') == count(store, 'chunk_embeddings') == 0
+    restarted = KnowledgeStore(Database(store.db.url), clock=store.clock)
+    assert run_once(restarted, HashEmbedder())['outcome'] == 'ready'
+    ready = store.job(job['id'])
+    assert ready['attempts'] == 2
+    assert ready['indexed_chunks'] == len(chunks_for(job['version_id'], 'Bounded source chunk. ' * 500))
+    assert count(store, 'document_chunks') == count(store, 'chunk_embeddings') == ready['indexed_chunks']
+
+
+def test_renewal_is_fenced_monotonic_and_cannot_revive_an_expired_token(store):
+    job = store.ingest('fenced-renewal', 'Manual', 'Renew only the active lease.')
+    old = store.claim(job['space_id'], lease_seconds=10)
+    store.test_clock[0] += 2
+    assert store.renew(old, lease_seconds=1)
+    assert store.job(job['id'])['lease_until'] == 110
+    assert store.renew(old, lease_seconds=20)
+    assert store.job(job['id'])['lease_until'] == 122
+    assert store.job(job['id'])['attempts'] == 1
+    store.test_clock[0] = 122
+    assert not store.renew(old)
+    current = store.claim(job['space_id'], lease_seconds=5)
+    assert current['lease_token'] != old['lease_token']
+    assert not store.renew(old) and not store.fail(old, 'private-marker')
+    chunks = chunks_for(old['version_id'], old['version']['body'])
+    vectors = HashEmbedder().embed([chunk['text'] for chunk in chunks])
+    assert not store.publish(old, HashEmbedder.space, chunks, vectors)
+    assert store.renew(current, 10)
+    assert store.publish(current, HashEmbedder.space, chunks, vectors)
+    assert not store.renew(current)
+    assert store.job(job['id'])['last_error'] is None
+
+
+def test_retry_backoff_exact_boundary_and_terminal_failure_are_durable(store):
+    job = store.ingest('retry-boundary', 'Manual', 'Do not retry before the persisted deadline.')
+    for attempt in range(1, 4):
+        claimed = store.claim(job['space_id'], lease_seconds=10)
+        assert claimed['attempts'] == attempt
+        before = store.clock()
+        assert store.fail(claimed, 'private-marker')
+        current = store.job(job['id'])
+        assert current['last_error'] == 'embedding_failed'
+        assert current['available_at'] == before + 2 ** attempt
+        if attempt < 3:
+            restarted = KnowledgeStore(Database(store.db.url), clock=store.clock)
+            store.test_clock[0] = current['available_at'] - 0.001
+            assert restarted.claim(job['space_id']) is None
+            store.test_clock[0] = current['available_at']
+        else:
+            assert current['status'] == 'failed'
+            store.test_clock[0] += 10000
+            assert store.claim(job['space_id']) is None
+    assert store.ingest('retry-boundary', 'Manual', 'Do not retry before the persisted deadline.')['id'] == job['id']
+    assert count(store, 'index_jobs') == 1
+    assert count(store, 'chunk_embeddings') == 0
+
+
+@pytest.mark.parametrize('duration', [True, False, float('nan'), float('inf'), '10', None, 0, 3601])
+def test_claim_and_renew_reject_invalid_duration_before_changing_job(store, duration):
+    job = store.ingest('duration-contract', 'Manual', 'Strict lease duration.')
+    with pytest.raises(ValueError, match='lease duration'):
+        store.claim(job['space_id'], duration)
+    assert store.job(job['id'])['attempts'] == 0
+    claimed = store.claim(job['space_id'])
+    deadline = store.job(job['id'])['lease_until']
+    with pytest.raises(ValueError, match='lease duration'):
+        store.renew(claimed, duration)
+    assert store.job(job['id'])['lease_until'] == deadline
+
+
+def test_competing_worker_and_duplicate_ingest_cannot_take_renewed_job(store):
+    from threading import Event
+    started, resume = Event(), Event()
+    job = store.ingest('active-owner', 'Manual', 'A bounded embedding batch. ' * 300)
+    class Paused(HashEmbedder):
+        calls = 0
+        def embed(self, texts):
+            self.calls += 1
+            if self.calls == 1:
+                started.set()
+                assert resume.wait(10)
+            store.test_clock[0] += 3
+            return super().embed(texts)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(run_once, store, Paused(), 5)
+        try:
+            assert started.wait(10)
+            assert store.ingest('active-owner', 'Manual', 'A bounded embedding batch. ' * 300)['id'] == job['id']
+            assert run_once(store, HashEmbedder()) is None
+        finally:
+            resume.set()
+        assert future.result(timeout=20)['outcome'] == 'ready'
+    assert store.job(job['id'])['attempts'] == 1 and count(store, 'index_jobs') == 1
+
+
+def test_worker_cli_rejects_bad_lease_before_reading_env_or_creating_database(tmp_path):
+    import subprocess
+    import sys
+    from pathlib import Path
+    worker = Path(__file__).resolve().parents[1] / 'index_worker.py'
+    for value in ['0', '3601', 'invalid']:
+        result = subprocess.run(
+            [sys.executable, str(worker), 'once', '--no-env', '--lease-seconds', value],
+            cwd=tmp_path, capture_output=True, text=True, timeout=15)
+        assert result.returncode == 2 and not result.stdout
+        assert '--lease-seconds' in result.stderr
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_ingest_replay_and_successful_worker_are_durable_without_duplicate_rows(store):
     job = store.ingest('projector', 'Repairs', 'Projector repair approval. ' * 50)
     again = store.ingest('projector', 'Repairs', 'Projector repair approval. ' * 50)

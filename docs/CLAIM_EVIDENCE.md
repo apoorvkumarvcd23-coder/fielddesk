@@ -87,3 +87,19 @@ implementation plan for the later core and December evaluation/release gates.
 [Runbook and native report](INDEXING_RUNBOOK.md#corpus-replacement-and-replay--xf01).
 Deterministic regressions, actual model readiness/indexing and actual-model RAG
 CI are distinct evidence. No new answer-quality or benchmark claim is made.
+
+## XF02 lease renewal and retry extension
+
+| Implemented behavior | Code | Evidence |
+| --- | --- | --- |
+| Multi-batch progress retains one live lease without consuming retries | `KnowledgeStore.renew`, `run_once` | Controlled-clock regression exceeds one original lease while each batch fits; previous ready/index remains unchanged until complete publication |
+| Expired/replaced workers cannot renew, fail or publish; no further batch calls after detection | `renew`, `_owns`, `run_once` | Exact-expiry, replaced-token and model-call-count cases; fresh worker publishes complete chunks once |
+| Backoff and retry exhaustion survive store restart and exact ingest replay | `claim`, `fail`, job identity | Exact available-at boundary and terminal third-attempt regression; duplicate contender retains one job/attempt |
+| Lease bounds fail before job mutation or CLI database setup | `claim/renew`, `index_worker.py` | Eight invalid programmatic values and three actual CLI failures |
+
+The [24 November native report](lease-native-2026-11-24.json) separates 85
+deterministic SQLite tests from actual local nomic worker crash/restart and Qwen
+readiness. The unchanged 16-case offline diagnostic is not a learned-model quality
+score. Current-commit CI separately verifies 85 PostgreSQL/pgvector tests and the
+actual model/browser/full app-process workflow. No new UI behavior or quality
+percentage is claimed.

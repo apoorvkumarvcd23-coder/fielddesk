@@ -22,6 +22,22 @@ held-out quality, retention or full v1 release gates.
 
 ## Source-grounded starting point
 
+### XF02 lease renewal and retry boundaries — 24 November
+
+Workers now renew a live token between bounded embedding batches and before
+publication. Renewal never shortens the deadline, increments attempts or revives
+an expired/replaced token. Losing ownership stops further batch calls; atomic
+publication preserves the previous ready corpus until a complete replacement.
+`--lease-seconds` accepts 1–3600 seconds, default 300. One individual adapter
+call must still finish within the active lease.
+
+Fourteen added cases cover multi-batch progress, exact expiry, stale-token
+renew/fail/publish denial, durable backoff/exhaustion, duplicate contention and
+duration/CLI validation. Native 85 tests, actual learned worker crash/replay and
+unchanged 16-case offline diagnostic pass. See [the runbook](INDEXING_RUNBOOK.md#lease-renewal-and-retries--xf02).
+Full current-head SQLite/pgvector/model/browser CI remains the publication gate.
+No migration rewrite, explicit failed-job requeue or held-out quality claim.
+
 ### Core acceptance — 17 November 2026
 
 The [bounded core audit](CORE_ACCEPTANCE.md) verifies the complete vertical
