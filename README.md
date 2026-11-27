@@ -2,6 +2,13 @@
 
 ## December 2026 delivery
 
+**28 November: explicit model pins and shared-corpus retrieval comparison.**
+Adapters can require an exact digest/dimension, and retrieval rejects changed
+space metadata before similarity search. The diagnostic compares actual Nomic
+768-dimensional embeddings with the preserved hash path, recording rankings,
+runtime-cutoff effects and all misses. The 16 known cases are development data,
+not a held-out quality pass. See [results, commands and limits](docs/RETRIEVAL_COMPARISON.md).
+
 **v0.1.0 core accepted — 18 November 2026.** See the [core acceptance and claim
 ledger](docs/CORE_ACCEPTANCE.md) and [immutable release/CI ledger](https://github.com/apoorvkumarvcd23-coder/apoorvkumarvcd23-coder/blob/main/docs/CORE_RELEASES_2026-11-18.md).
 Current main fixes cross-space corpus replacement and broadens Unicode,

@@ -33,6 +33,14 @@ class Space:
     dimensions: int
     chunking_version: str = CHUNKING_VERSION
 
+    def __post_init__(self):
+        if type(self.dimensions) is not int or not 1 <= self.dimensions <= 4096:
+            raise ValueError('Embedding dimensions must be an integer from 1 to 4096')
+        if any(not isinstance(value, str) or not value.strip() or len(value) > 256
+               or any(ord(char) < 32 for char in value)
+               for value in (self.backend, self.model, self.digest, self.chunking_version)):
+            raise ValueError('Invalid embedding space metadata')
+
     @property
     def id(self):
         return hashlib.sha256(json.dumps(asdict(self), sort_keys=True).encode()).hexdigest()
@@ -58,7 +66,12 @@ def validate_vectors(vectors, expected_count, dimensions):
 
 
 class OllamaEmbedder:
-    def __init__(self, model='nomic-embed-text:v1.5', base_url='http://127.0.0.1:11434', timeout=30):
+    def __init__(self, model='nomic-embed-text:v1.5', base_url='http://127.0.0.1:11434', timeout=30,
+                 *, expected_digest=None, expected_dimensions=None):
+        if expected_digest is not None and (not isinstance(expected_digest, str) or not re.fullmatch(r'[a-f0-9]{64}', expected_digest)):
+            raise ValueError('Expected digest must be a SHA-256 hex string')
+        if expected_dimensions is not None and (type(expected_dimensions) is not int or not 1 <= expected_dimensions <= 4096):
+            raise ValueError('Expected dimensions must be an integer from 1 to 4096')
         parsed = urlparse(base_url)
         if parsed.scheme != 'http' or parsed.hostname not in {'localhost', '127.0.0.1', '::1'} or parsed.username or parsed.password:
             raise ValueError('Only a local loopback Ollama endpoint is supported')
@@ -66,6 +79,8 @@ class OllamaEmbedder:
         self.model = model
         self.timeout = timeout
         digest = self._digest()
+        if expected_digest is not None and digest != expected_digest:
+            raise EmbeddingError('model_changed')
         vectors = self._embed(['search_document: Synthetic model readiness probe.'])
         if not isinstance(vectors, list) or len(vectors) != 1 or not isinstance(vectors[0], list):
             raise EmbeddingError('invalid_embedding')
@@ -73,6 +88,8 @@ class OllamaEmbedder:
         if not 1 <= dimensions <= 4096:
             raise EmbeddingError('invalid_embedding')
         validate_vectors(vectors, 1, dimensions)
+        if expected_dimensions is not None and dimensions != expected_dimensions:
+            raise EmbeddingError('invalid_embedding')
         self.space = Space('ollama', model, digest, dimensions)
         if self._digest() != digest:
             raise EmbeddingError('model_changed')

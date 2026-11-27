@@ -207,6 +207,95 @@ def test_ingest_replay_and_successful_worker_are_durable_without_duplicate_rows(
     assert count(store, 'index_jobs') == 1
 
 
+@pytest.mark.parametrize('dimensions', [True, 3.0, 0, 4097])
+def test_space_rejects_ambiguous_or_out_of_range_dimensions(dimensions):
+    with pytest.raises(ValueError, match='dimensions'):
+        Space('test', 'fixture', 'synthetic-digest', dimensions)
+
+
+@pytest.mark.parametrize('field,value', [('backend','other-test'),('model','other-model'),
+                                       ('digest','other-digest'),('dimensions',4)])
+def test_every_compatibility_field_creates_a_separate_index_and_blocks_wrong_publication(store, field, value):
+    from dataclasses import replace
+    base = Space('test','fixture','synthetic-digest',3)
+    other = replace(base, **{field:value})
+    assert base.id != other.id
+    first = store.ingest('compatible-manual','Manual','Same immutable source.',store.register_space(base))
+    second = store.ingest('compatible-manual','Manual','Same immutable source.',store.register_space(other))
+    assert first['version_id'] == second['version_id'] and first['id'] != second['id']
+    job = store.claim(base.id)
+    chunks = chunks_for(job['version_id'],job['version']['body'])
+    with pytest.raises(ValueError, match='space mismatch'):
+        store.publish(job,other,chunks,[[1.0]*other.dimensions for _ in chunks])
+    assert count(store,'chunk_embeddings') == 0
+    assert store.publish(job,base,chunks,[[1.0]*base.dimensions for _ in chunks])
+    job = store.claim(other.id)
+    assert store.publish(job,other,chunks,[[1.0]*other.dimensions for _ in chunks])
+    assert count(store,'document_chunks') == 1 and count(store,'chunk_embeddings') == 2
+    assert store.job(first['id'])['dimensions'] == base.dimensions
+    assert store.job(second['id'])['dimensions'] == other.dimensions
+
+
+@pytest.mark.parametrize('field', ['backend','model','digest','chunking_version'])
+def test_query_rejects_changed_registered_space_metadata_before_similarity(store, field):
+    from rag import RagService, add_identity, set_grant
+    job=store.ingest('space-integrity','Public manual','Projector repair requires a service ticket.')
+    run_once(store,HashEmbedder())
+    actor=add_identity(store.db,'space-check','user','synthetic-space-check-token-123')
+    set_grant(store.db,job['document_id'],actor,True)
+    service=RagService(store.db,HashEmbedder())
+    assert service.retrieve(actor,'projector repair')
+    with store.db.connect() as conn:
+        store.db.run(conn,'UPDATE embedding_spaces SET '+field+'=? WHERE id=?',('changed-fixture',HashEmbedder.space.id))
+    with pytest.raises(EmbeddingError,match='invalid_embedding'):
+        service.retrieve(actor,'projector repair')
+
+
+def test_query_cannot_switch_embedding_space_during_inference(store):
+    from dataclasses import replace
+    from rag import RagService
+    class Switching(HashEmbedder):
+        def embed_query(self,text):
+            vector=super().embed_query(text)
+            self.space=replace(self.space,digest='changed-during-query')
+            return vector
+    with pytest.raises(EmbeddingError,match='model_changed'):
+        RagService(store.db,Switching()).retrieve('no-actor','projector repair')
+
+
+def test_chunking_version_changes_identity_and_requires_supported_reindex(store):
+    from dataclasses import replace
+    other=replace(HashEmbedder.space,chunking_version='unsupported-fixture-v2')
+    assert other.id != HashEmbedder.space.id
+    with pytest.raises(ValueError,match='Unsupported embedding space'):
+        store.register_space(other)
+
+
+@pytest.mark.parametrize('mode', ['accepted','digest','dimensions'])
+def test_explicit_ollama_pins_are_checked_before_using_incompatible_vectors(monkeypatch,mode):
+    calls=[]
+    digest='a'*64
+    def respond(self,path,payload=None):
+        calls.append(path)
+        return {'models':[{'name':'fixture','digest':digest}]} if path=='/api/tags' else {'embeddings':[[1.0,0.0,0.0]]}
+    monkeypatch.setattr(OllamaEmbedder,'_request',respond)
+    kwargs=dict(expected_digest='b'*64 if mode=='digest' else digest,expected_dimensions=4 if mode=='dimensions' else 3)
+    if mode=='accepted':
+        adapter=OllamaEmbedder('fixture',**kwargs)
+        assert adapter.space.digest==digest and adapter.space.dimensions==3
+    else:
+        with pytest.raises(EmbeddingError,match='model_changed' if mode=='digest' else 'invalid_embedding'):
+            OllamaEmbedder('fixture',**kwargs)
+        if mode=='digest': assert calls==['/api/tags']
+
+
+@pytest.mark.parametrize('kwargs', [{'expected_digest':''},{'expected_dimensions':True},{'expected_dimensions':3.0}])
+def test_invalid_explicit_pins_fail_before_contacting_any_model(monkeypatch,kwargs):
+    def forbidden(*args,**kw): raise AssertionError('Invalid pin contacted the model')
+    monkeypatch.setattr(OllamaEmbedder,'_request',forbidden)
+    with pytest.raises(ValueError): OllamaEmbedder(**kwargs)
+
+
 def test_version_replacement_keeps_old_ready_until_atomic_publish_and_old_replay_does_not_rollback(store):
     first = store.ingest('manual', 'Version one', 'First approved campus instructions.')
     run_once(store, HashEmbedder())

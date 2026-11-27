@@ -22,6 +22,19 @@ held-out quality, retention or full v1 release gates.
 
 ## Source-grounded starting point
 
+### XF03 model-space compatibility and comparison — 28 November
+
+Explicit Ollama digest/dimension pins, strict space metadata, query-space
+snapshot checks and registered-metadata verification extend F05. Twenty
+compatibility cases and two diagnostic cases supplement the existing suite.
+`compare_retrieval.py` indexes the same three permitted manuals and restricted
+synthetic canary in isolated hash/Nomic spaces, preserving the original 16-case
+legacy chat diagnostic separately. Rankings and the runtime cutoff are reported
+separately, with all misses and exact hashes/space metadata. Native actual local
+Nomic and a separate clean pgvector CI run supply evidence; this does not satisfy
+F09's held-out evaluation, generation-quality or full v1 release gates. See
+[the comparison contract and results](RETRIEVAL_COMPARISON.md).
+
 ### XF02 lease renewal and retry boundaries — 24 November
 
 Workers now renew a live token between bounded embedding batches and before

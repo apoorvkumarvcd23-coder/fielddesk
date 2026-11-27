@@ -1,5 +1,6 @@
 """Identity-bound retrieval with database permission filters and citation rechecks."""
 import hashlib
+from dataclasses import asdict
 import json
 import math
 import re
@@ -76,12 +77,18 @@ class RagService:
                            (actor, space_id, chunk_id)).fetchone()
 
     def retrieve(self, actor, question):
+        space = self.embedder.space
         vector = self.embedder.embed_query(question)
-        validate_vectors([vector], 1, self.embedder.space.dimensions)
+        if self.embedder.space != space:
+            raise EmbeddingError('model_changed')
+        validate_vectors([vector], 1, space.dimensions)
         if not any(vector):
             return []
         with self.db.connect() as conn:
-            params = (actor, self.embedder.space.id)
+            registered = self.db.run(conn, 'SELECT * FROM embedding_spaces WHERE id=?', (space.id,)).fetchone()
+            if not registered or any(registered[key] != value for key, value in asdict(space).items()):
+                raise EmbeddingError('invalid_embedding')
+            params = (actor, space.id)
             if self.db.postgres:
                 rows = self.db.run(conn, f'''SELECT {FIELDS},1-(e.embedding <=> ?::vector) AS score
                     {EVIDENCE_SQL} ORDER BY e.embedding <=> ?::vector,c.id LIMIT 3''',

@@ -10,6 +10,8 @@ CI before a v0.1.0 tag; the larger held-out quality/v1.0.0 gates remain December
 | Old documents/tickets survive adoption and repeated checked migrations | `storage.py` | Legacy SQLite adoption, selected-backend upgrade and concurrent-startup tests in `tests/test_knowledge.py` |
 | Immutable versions, exact Unicode source offsets and stable replay | `knowledge.py`, `app.py` knowledge routes | Chunk boundaries, API source spans, replay/version tests |
 | Separate model/digest/dimension/chunking spaces | `embeddings.py`, `embedding_spaces` / `chunk_embeddings` constraints | Space separation and DB dimension-boundary tests; actual readiness JSON |
+| Explicit model pins and query-time space compatibility fail closed | `Space`, `OllamaEmbedder`, `RagService.retrieve` | 20 compatibility cases: identity-field separation, wrong publication, registered metadata drift, mid-query space change, strict dimensions and pins |
+| Same-corpus actual learned/hash retrieval keeps the old diagnostic separate | `compare_retrieval.py` | Two isolated diagnostic tests; [native observations and all misses](RETRIEVAL_COMPARISON.md), plus pinned pgvector comparison in actual-model CI; not held-out answer quality |
 | Transactional claims, bounded attempts and lease fencing | `KnowledgeStore.claim/fail/publish` | Concurrent workers, expired/crashed lease and stale-worker tests |
 | Failed publication leaves no partial new index or changed ready pointer | `KnowledgeStore.publish`, `Database.connect` | Injected second-vector database failure/rollback and invalid later embedding batch tests |
 | Newer desired versions cannot be overwritten by an old completion | `index_targets`, conditional publication | Late old-worker and replacement/replay tests |
