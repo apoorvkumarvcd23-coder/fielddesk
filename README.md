@@ -1,5 +1,10 @@
 # FieldDesk
 
+**4 December: frozen 24 development/16 held-out evaluation.** The versioned
+protocol includes eight denial cases, immutable corpus/split hashes, every
+response/error/miss and explicit held-out confirmation. Native retrieval and
+CI model generation are labelled separately. See [commands, review and limits](docs/FROZEN_EVALUATION.md).
+
 ## December 2026 delivery
 
 **28 November: explicit model pins and shared-corpus retrieval comparison.**

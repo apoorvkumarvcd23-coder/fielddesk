@@ -73,6 +73,11 @@ jobs:
         run: python demo_rag.py --postgres --generation-model qwen3.5:9b --output artifacts/actual-pgvector-rag.json
       - name: Same-corpus learned and hash retrieval with pinned model space
         run: python compare_retrieval.py --postgres --expected-digest 0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f --expected-dimensions 768 --output artifacts/retrieval-comparison.json
+      - name: Frozen development evaluation with actual local models
+        run: python evaluate_frozen.py --postgres --output artifacts/frozen-development.json
+      - name: Explicit one-time held-out v1 assessment
+        if: contains(github.event.head_commit.message, '[evaluate-heldout-v1]')
+        run: python evaluate_frozen.py --postgres --split heldout --confirm-heldout --output artifacts/frozen-heldout.json
       - name: Actual learned worker crash restart and exact replay
         run: python demo_indexing.py --backend ollama --postgres --output artifacts/actual-worker-restart.json
       - name: Actual Chromium workflow and full app-process stop restart
@@ -85,6 +90,8 @@ jobs:
             artifacts/actual-pgvector-rag.json
             artifacts/actual-worker-restart.json
             artifacts/retrieval-comparison.json
+            artifacts/frozen-development.json
+            artifacts/frozen-heldout.json
             artifacts/workflow/*.json
             artifacts/workflow/*.png
             artifacts/workflow/*.log

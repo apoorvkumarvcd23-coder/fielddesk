@@ -22,6 +22,19 @@ held-out quality, retention or full v1 release gates.
 
 ## Source-grounded starting point
 
+### XF04 frozen labelled evaluation - 4 December
+
+F09's corpus and 24 development/16 held-out cases were committed before inference
+or tuning. Development includes 8 answerable/8 unsupported/8 denial; held-out has
+8 answerable/8 unsupported. The runner pins hashes/models, preserves every
+response/error/miss, separates factual/policy handoffs, independently checks
+permitted citations and records actual tokens/timing. Held-out runs require an
+explicit opt-in and are not repeated automatically during later tuning. See
+[the reproducible protocol and limits](FROZEN_EVALUATION.md). These small synthetic
+cases are a procedural split, not generalisation or full release proof. Native
+generation is unavailable on the installed runtime and is labelled separately
+from the existing actual-model/pgvector CI evidence.
+
 ### XF03 model-space compatibility and comparison — 28 November
 
 Explicit Ollama digest/dimension pins, strict space metadata, query-space
