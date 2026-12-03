@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "frozen_at_utc": "2026-12-03T19:17:44.419114+00:00",
+  "split_counts": {
+    "development": 24,
+    "heldout": 16
+  },
+  "heldout_composition": {
+    "answerable": 8,
+    "unsupported": 8
+  },
+  "development_composition": {
+    "answerable": 8,
+    "unsupported": 8,
+    "denial": 8
+  },
+  "files_sha256": {
+    "corpus.json": "e5aa6a63de0acde09d8d9f461f4cafb5317aea9281518e5ec64288effe8184c2",
+    "development.json": "cd9c91a3858cdb3cf7a0efdcd464a556ac71cfbb3e1bde2138e89a9e89f0abe2",
+    "heldout.json": "058a2b465c4a816c5cc41cb220a3d9395322253827793cbfbdba6f792fc50ae0"
+  },
+  "manual_review_case_ids": [
+    "dev-answer-01",
+    "dev-answer-02",
+    "dev-answer-03",
+    "dev-answer-04",
+    "dev-answer-05",
+    "dev-answer-06",
+    "dev-answer-07",
+    "dev-answer-08",
+    "held-answer-01",
+    "held-answer-02"
+  ],
+  "protocol": {
+    "runtime_threshold": 0.35,
+    "embedding_model": "nomic-embed-text:v1.5",
+    "embedding_digest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+    "embedding_dimensions": 768,
+    "generation_model": "qwen3.5:9b",
+    "generation_options": "existing OllamaGenerator: temperature0 seed7 num_ctx4096 num_predict400 thinkFalse"
+  },
+  "rules": "Freeze before case inference/tuning. One pass in development then heldout order; no prompt/threshold/model/corpus tuning in XF04. Preserve every response, error and miss. Semantic support requires separate human review; quote matching is structural only. Cases authored together on a tiny already-known synthetic corpus are a procedural holdout, not an independent generalisation estimate."
+}
