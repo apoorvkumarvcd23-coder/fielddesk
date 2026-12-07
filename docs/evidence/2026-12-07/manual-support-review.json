@@ -1,0 +1,69 @@
+{
+  "dataset_commit": "ba95c09eb7a5e9c19b174cdb134cb0b4bb0d73fb",
+  "review_method": "One open-label reviewer compared every predeclared answerable case against the frozen facts, raw answer and exact quotes, including all ten actual answers and the two false handoffs.",
+  "supported_answers": 10,
+  "false_handoffs": 2,
+  "contradictory_answers": 0,
+  "case_grades": [
+    {
+      "case": "v2-answer-01",
+      "assessment": "supported",
+      "rationale": "Answer and quote both require the floor supervisor to sign the safety log first."
+    },
+    {
+      "case": "v2-answer-02",
+      "assessment": "supported",
+      "rationale": "Answer and quote identify drawer B4 for returned insulated test leads."
+    },
+    {
+      "case": "v2-answer-03",
+      "assessment": "supported",
+      "rationale": "Both identify the orange inspection tag for a broken power supply."
+    },
+    {
+      "case": "v2-answer-04",
+      "assessment": "supported",
+      "rationale": "Both give 16:30 UTC and the preceding workday, preserving the time zone and date condition."
+    },
+    {
+      "case": "v2-answer-05",
+      "assessment": "supported",
+      "rationale": "Both list shelf code and reading date as required details."
+    },
+    {
+      "case": "v2-answer-06",
+      "assessment": "supported",
+      "rationale": "Both give three map folders per table."
+    },
+    {
+      "case": "v2-answer-07",
+      "assessment": "false_handoff",
+      "rationale": "The expected source was retrieved and said fragile records stay in the reading room, but no answer or citation was returned."
+    },
+    {
+      "case": "v2-answer-08",
+      "assessment": "supported",
+      "rationale": "Both require a stand and flash off."
+    },
+    {
+      "case": "v2-answer-09",
+      "assessment": "supported",
+      "rationale": "Both require the station number and jam display code. The retrieved training text did not replace those facts."
+    },
+    {
+      "case": "v2-answer-10",
+      "assessment": "false_handoff",
+      "rationale": "The expected source was retrieved and said finished posters belong in the blue cabinet, but no answer or citation was returned."
+    },
+    {
+      "case": "v2-answer-11",
+      "assessment": "supported",
+      "rationale": "Both say a volunteer refunds duplicate print charges after verifying receipts."
+    },
+    {
+      "case": "v2-answer-12",
+      "assessment": "supported",
+      "rationale": "Both identify matte A4 as the colour calibration paper."
+    }
+  ]
+}

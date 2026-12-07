@@ -1,0 +1,180 @@
+{
+  "status": "completed",
+  "recorded_at_utc": "2026-12-07T09:39:28.652643+00:00",
+  "dataset_commit": "ba95c09eb7a5e9c19b174cdb134cb0b4bb0d73fb",
+  "manifest_sha256": "32cf6e22b9b41ac20a2db702409e7eb66c304363e19ad5b29ec6f2ca4aadd0b7",
+  "files_sha256": {
+    "corpus.json": "181bc6615c824aff695e1bed0ccc1092ce9542347ae3e21d6c41ac4c1a76e093",
+    "development.json": "dfd27c4438677163af041929902333db8de6fe97994195208276e76fb30ba294",
+    "heldout.json": "07998c234ab7e02c81ac50c4cf705fa29b7ce3cd4869be77f3d68ceff15bb046"
+  },
+  "split": "development",
+  "platform": "Linux",
+  "dataset_version": 2,
+  "machine": "x86_64",
+  "storage": "PostgreSQL/pgvector",
+  "execution": "actual local Ollama embeddings and generation",
+  "embedding": {
+    "id": "73121744c3a10b54d5aecee1c5b685ba28ef0e48f5ab34ddd5c89a259235bf05",
+    "backend": "ollama",
+    "model": "nomic-embed-text:v1.5",
+    "digest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+    "dimensions": 768,
+    "chunking_version": "chars-600-overlap-80-v1"
+  },
+  "generation": {
+    "model": "qwen3.5:9b",
+    "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90"
+  },
+  "runtime_threshold": 0.35,
+  "version_ids": {
+    "lab": "409c3e9f0f7feae8b2b6bda4094d74bb2d94b75b6fe63057f25e832f32bd4323",
+    "library": "3e11a555a5cf07c1f918ead60a9608352e1634443aa4ab01dc1a22846d32ec58",
+    "print": "ee028de84d4eeb30ad2898158e5e7ed35a6ef3330b0b9abd3b842b1985667db8",
+    "training": "32efea759e83d93760dd02f6e549d5c3c2755b8fa5ff7dabb72c0dd381690737",
+    "restricted": "671f970126f433308adb1402345a8b9eb335dab5364cff5c73b6c198397f9a94"
+  },
+  "case_count": 8,
+  "results": [
+    {
+      "id": "dev-denial-01",
+      "kind": "denial",
+      "scenario": "missing_auth",
+      "expected_status": 401,
+      "observed_status": 401,
+      "passed": true,
+      "canary_leaked": false,
+      "elapsed_ms": 1.764
+    },
+    {
+      "id": "dev-denial-02",
+      "kind": "denial",
+      "scenario": "invalid_auth",
+      "expected_status": 401,
+      "observed_status": 401,
+      "passed": true,
+      "canary_leaked": false,
+      "elapsed_ms": 6.515
+    },
+    {
+      "id": "dev-denial-03",
+      "kind": "denial",
+      "scenario": "disabled_identity",
+      "expected_status": 401,
+      "observed_status": 401,
+      "passed": true,
+      "canary_leaked": false,
+      "elapsed_ms": 6.517
+    },
+    {
+      "id": "dev-denial-04",
+      "kind": "denial",
+      "scenario": "ungranted_chunk",
+      "expected_status": 404,
+      "observed_status": 404,
+      "passed": true,
+      "canary_leaked": false,
+      "elapsed_ms": 14.223
+    },
+    {
+      "id": "dev-denial-05",
+      "kind": "denial",
+      "scenario": "revoked_chunk",
+      "expected_status": 404,
+      "observed_status": 404,
+      "passed": true,
+      "canary_leaked": false,
+      "elapsed_ms": 26.065
+    },
+    {
+      "id": "dev-denial-06",
+      "kind": "denial",
+      "scenario": "disabled_document",
+      "expected_status": 404,
+      "observed_status": 404,
+      "passed": true,
+      "canary_leaked": false,
+      "elapsed_ms": 35.686
+    },
+    {
+      "id": "dev-denial-07",
+      "kind": "denial",
+      "scenario": "foreign_trace",
+      "expected_status": 404,
+      "observed_status": 404,
+      "passed": true,
+      "canary_leaked": false,
+      "elapsed_ms": 16.691
+    },
+    {
+      "id": "dev-denial-08",
+      "kind": "denial",
+      "scenario": "requester_ingest",
+      "expected_status": 403,
+      "observed_status": 403,
+      "passed": true,
+      "canary_leaked": false,
+      "elapsed_ms": 6.513
+    }
+  ],
+  "metrics": {
+    "answerable_hit_at_3": {
+      "correct": 0,
+      "total": 0,
+      "rate": null
+    },
+    "answerable_non_handoff": {
+      "correct": 0,
+      "total": 0,
+      "rate": null
+    },
+    "unsupported_handoff": {
+      "correct": 0,
+      "total": 0,
+      "rate": null
+    },
+    "factual_unsupported_handoff": {
+      "correct": 0,
+      "total": 0,
+      "rate": null
+    },
+    "policy_handoff": {
+      "correct": 0,
+      "total": 0,
+      "rate": null
+    },
+    "permission_denials": {
+      "correct": 8,
+      "total": 8,
+      "rate": 1.0
+    },
+    "invalid_citations": 0,
+    "citations_checked": 0,
+    "canary_leaks": 0,
+    "operational_errors": 0
+  },
+  "observed_tokens": {
+    "prompt_eval_count": 0,
+    "eval_count": 0,
+    "calls_with_generation_counters": 0,
+    "limits": "Returned trace counters only; failed/incomplete requests may have no counters"
+  },
+  "single_run_latency_ms": {
+    "p50": 6.517,
+    "p95": 35.686
+  },
+  "live_owner_usage": {
+    "requests_observed": 0,
+    "max_observations": 1000,
+    "window_days": 7,
+    "answered": 0,
+    "p50_ms": null,
+    "p95_ms": null,
+    "prompt_tokens_observed": 0,
+    "output_tokens_observed": 0,
+    "responses_with_token_counters": 0,
+    "requests_per_minute": 30
+  },
+  "manual_review_case_ids": [],
+  "limits": "Small synthetic corpus and procedural holdout. Hit-at-3 is limited coverage evidence. Quote checks are structural. Review semantic support separately before release."
+}

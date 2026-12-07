@@ -1,5 +1,7 @@
 # FieldDesk
 
+**Local v1 evidence:** [runbook, held-out results and claim ledger](docs/LOCAL_RELEASE.md).
+
 **4 December: frozen 24 development/16 held-out evaluation.** The versioned
 protocol includes eight denial cases, immutable corpus/split hashes, every
 response/error/miss and explicit held-out confirmation. Native retrieval and
