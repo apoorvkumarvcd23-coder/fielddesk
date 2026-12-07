@@ -26,7 +26,8 @@
 </div>
 <div id="operator-tools" hidden>
 <section aria-label="Document indexing"><h2>Document indexing</h2><p>Ingest approved text, then let the separate index worker build its learned index. A pending job is not ready evidence.</p>
-<form id="ingest-form"><label for="source-key">Source key</label><input id="source-key" required maxlength="100" pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}">
+<form id="ingest-form"><label for="existing-source">Existing source to update</label><select id="existing-source"></select>
+<label for="source-key">Source key</label><input id="source-key" required maxlength="100" pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}">
 <label for="doc-title">Document title</label><input id="doc-title" required maxlength="150">
 <label for="doc-body">Approved document text</label><textarea id="doc-body" required rows="5" maxlength="20000"></textarea>
 <label for="space">Learned embedding space</label><select id="space" required></select><button id="ingest" type="submit">Queue document</button></form>

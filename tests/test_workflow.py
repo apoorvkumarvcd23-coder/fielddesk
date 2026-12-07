@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from test_rag import rig  # Reuse the explicit deterministic-adapter fixture.
 from knowledge import run_once
 from embeddings import HashEmbedder
+from rag import set_grant
 
 def auth(rig, name):
     return rig[3][name]['headers']
@@ -81,6 +82,28 @@ def test_claim_revision_assignment_and_resolve_are_persisted(rig):
     assert post(rig,row,'resolve',resolution='Handled through campus desk').json()['revision']==saved['revision']
     assert count(rig,'tickets')==0
     assert post(rig,saved,'proposal',title='Not active').status_code==409
+
+def test_resolution_source_requires_shared_current_grants_and_is_read_time_filtered(rig):
+    client, app, _, actors, public, private = rig
+    store = app.state.knowledge
+    public_chunk = store.ready_chunks(public['version_id'], public['space_id'])[0]
+    private_chunk = store.ready_chunks(private['version_id'], private['space_id'])[0]
+    row = post(rig, handoff(rig).json(), 'claim').json()
+    path = '/rag/reviews/' + row['id']
+    for source in (public, private):
+        set_grant(store.db, source['document_id'], actors['operator']['id'], True)
+    options = client.get(path + '/source-options', headers=auth(rig, 'operator')).json()
+    assert [source['id'] for source in options] == [public_chunk['id']]
+    assert post(rig, row, 'resolve', resolution='See the approved manual',
+                source_chunk_id=private_chunk['id'], source_space_id=private['space_id']).status_code == 404
+    saved = post(rig, row, 'resolve', resolution='See the approved manual',
+                 source_chunk_id=public_chunk['id'], source_space_id=public['space_id']).json()
+    assert saved['source']['version_id'] == public['version_id']
+    assert client.get(path, headers=auth(rig, 'alice')).json()['source']['id'] == public_chunk['id']
+    assert client.get(path, headers=auth(rig, 'admin')).json()['source'] is None
+    set_grant(store.db, public['document_id'], actors['alice']['id'], False)
+    assert client.get(path, headers=auth(rig, 'alice')).json()['source'] is None
+
 
 def test_explicit_proposal_approval_replay_and_legacy_isolation(rig):
     row=proposed(rig)

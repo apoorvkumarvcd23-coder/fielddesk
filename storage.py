@@ -140,4 +140,8 @@ def migrations(postgres):
                 event TEXT NOT NULL, created_at DOUBLE PRECISION NOT NULL)''',
             'CREATE INDEX rag_reviews_queue_idx ON rag_reviews(state,expires_at,created_at)',
         ]),
+        (5, [
+            'ALTER TABLE rag_reviews ADD COLUMN source_chunk_id TEXT REFERENCES document_chunks(id)',
+            'ALTER TABLE rag_reviews ADD COLUMN source_space_id TEXT REFERENCES embedding_spaces(id)',
+        ]),
     ]

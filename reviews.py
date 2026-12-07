@@ -19,18 +19,21 @@ class Revision(Request):
 
 class Resolution(Revision):
     resolution: str = Field(min_length=1, max_length=600)
+    source_chunk_id: str | None = Field(default=None, min_length=1, max_length=100)
+    source_space_id: str | None = Field(default=None, min_length=1, max_length=100)
 
 class Proposal(Revision):
     title: str = Field(min_length=1, max_length=300)
 
 class ReviewStore:
-    def __init__(self, db, clock=time.time):
-        self.db, self.clock = db, clock
+    def __init__(self, db, clock=time.time, rag=None):
+        self.db, self.clock, self.rag = db, clock, rag
 
     def purge(self):
         with self.db.connect() as conn:
             return self.db.run(conn, """UPDATE rag_reviews SET question='',resolution='Review retention expired',
-                state='resolved',revision=revision+1,deleted_at=? WHERE expires_at<=? AND question<>''""",
+                source_chunk_id=NULL,source_space_id=NULL,state='resolved',revision=revision+1,deleted_at=?
+                WHERE expires_at<=? AND question<>''""",
                 (self.clock(), self.clock())).rowcount
 
     def actor(self, conn, supplied, operator=False):
@@ -52,8 +55,15 @@ class ReviewStore:
             raise HTTPException(404, 'Unknown review')
         return dict(row)
 
-    def view(self, conn, row):
+    def view(self, conn, row, actor=None):
         result = dict(row)
+        chunk_id, space_id = result.pop('source_chunk_id'), result.pop('source_space_id')
+        result['source'] = None
+        if self.rag and actor and chunk_id and space_id and row['deleted_at'] is None:
+            source = self.rag.permitted(conn, actor['id'], space_id, chunk_id)
+            if source:
+                result['source'] = {key: source[key] for key in ('id', 'document_id', 'version_id', 'title')}
+                result['source']['space_id'] = space_id
         action = self.db.run(conn, """SELECT a.id,a.title,a.status,a.created_at,a.ticket_id,l.approved_by
             FROM actions a JOIN rag_ticket_links l ON l.action_id=a.id WHERE l.review_id=?""", (row['id'],)).fetchone()
         result['action'] = dict(action) if action else None
@@ -96,13 +106,13 @@ class ReviewStore:
             actor = self.actor(conn, actor)
             where, params = ("WHERE requester_id=?", (actor['id'],)) if actor['role']=='user' else ('', ())
             rows = self.db.run(conn, 'SELECT id FROM rag_reviews '+where+' ORDER BY created_at DESC,id LIMIT 50', params).fetchall()
-            return [self.view(conn, self.load(conn, row['id'], actor)) for row in rows]
+            return [self.view(conn, self.load(conn, row['id'], actor), actor) for row in rows]
 
     def get(self, actor, review_id):
         self.purge()
         with self.db.connect() as conn:
             actor = self.actor(conn, actor)
-            return self.view(conn, self.load(conn, review_id, actor))
+            return self.view(conn, self.load(conn, review_id, actor), actor)
 
     @staticmethod
     def revision(row, expected):
@@ -129,18 +139,44 @@ class ReviewStore:
             self.event(conn, review_id, actor['id'], 'claimed')
             return self.view(conn, self.load(conn, review_id, actor))
 
-    def resolve(self, actor, review_id, expected, resolution):
+    def resolve(self, actor, review_id, expected, resolution, chunk_id=None, space_id=None):
         self.purge()
         with self.db.connect() as conn:
             actor = self.actor(conn, actor, True)
             row = self.load(conn, review_id, actor, True)
-            if row['state']=='resolved' and row['assigned_to']==actor['id'] and row['resolution']==resolution:
-                return self.view(conn, row)
+            if bool(chunk_id) != bool(space_id):
+                raise HTTPException(422, 'Include both identifiers for a resolution source')
+            if (row['state']=='resolved' and row['assigned_to']==actor['id'] and row['resolution']==resolution
+                    and (row['source_chunk_id'], row['source_space_id']) == (chunk_id, space_id)):
+                return self.view(conn, row, actor)
             self.assigned(row, actor)
             self.revision(row, expected)
-            self.db.run(conn, "UPDATE rag_reviews SET state='resolved',resolution=?,revision=revision+1 WHERE id=?", (resolution, review_id))
+            if chunk_id and (
+                not self.rag or not all(self.rag.permitted(conn, identity, space_id, chunk_id, lock=True)
+                                        for identity in sorted({actor['id'], row['requester_id']}))
+            ):
+                raise HTTPException(404, 'Resolution source is unavailable to the operator or requester')
+            self.db.run(conn, """UPDATE rag_reviews SET state='resolved',resolution=?,source_chunk_id=?,
+                source_space_id=?,revision=revision+1 WHERE id=?""", (resolution, chunk_id, space_id, review_id))
             self.event(conn, review_id, actor['id'], 'resolved')
-            return self.view(conn, self.load(conn, review_id, actor))
+            return self.view(conn, self.load(conn, review_id, actor), actor)
+
+    def sources(self, actor, review_id):
+        from rag import EVIDENCE_SQL
+
+        with self.db.connect() as conn:
+            actor = self.actor(conn, actor, True)
+            row = self.load(conn, review_id, actor)
+            self.assigned(row, actor)
+            if not self.rag or not self.rag.embedder:
+                return []
+            space = self.rag.embedder.space.id
+            shared = self.db.run(conn, '''SELECT c.id,v.title,v.id AS version_id,t.space_id ''' + EVIDENCE_SQL + '''
+                AND c.ordinal=0 AND EXISTS (SELECT 1 FROM document_grants reader
+                    JOIN rag_identities requester ON requester.id=reader.identity_id AND requester.enabled=1
+                    WHERE reader.document_id=v.document_id AND reader.identity_id=? AND reader.enabled=1)
+                ORDER BY v.title,v.id LIMIT 50''', (actor['id'], space, row['requester_id'])).fetchall()
+            return [dict(source) for source in shared]
 
     def withdraw(self, actor, review_id):
         with self.db.connect() as conn:
@@ -150,7 +186,8 @@ class ReviewStore:
                 raise HTTPException(403, 'Only the requester can withdraw shared text')
             if row['deleted_at'] is None:
                 self.db.run(conn, """UPDATE rag_reviews SET question='',resolution='Requester withdrew shared text',
-                    state='resolved',deleted_at=?,revision=revision+1 WHERE id=?""", (self.clock(), review_id))
+                    source_chunk_id=NULL,source_space_id=NULL,state='resolved',deleted_at=?,revision=revision+1
+                    WHERE id=?""", (self.clock(), review_id))
                 self.event(conn, review_id, actor['id'], 'withdrawn')
             return self.view(conn, self.load(conn, review_id, actor))
 
@@ -215,7 +252,7 @@ class ReviewStore:
             return {key: row[key] for key in ('id','title','status')}
 
 def install_review_routes(app, service, identity, ingest_role):
-    store = ReviewStore(service.db)
+    store = ReviewStore(service.db, rag=service)
     app.state.reviews = store
     router = APIRouter(prefix='/rag')
     @router.post('/reviews')
@@ -235,7 +272,11 @@ def install_review_routes(app, service, identity, ingest_role):
         return store.claim(actor, review_id, request.expected_revision)
     @router.post('/reviews/{review_id}/resolve')
     def resolve(review_id: str, request: Resolution, actor=Depends(ingest_role)):
-        return store.resolve(actor, review_id, request.expected_revision, request.resolution)
+        return store.resolve(actor, review_id, request.expected_revision, request.resolution,
+                             request.source_chunk_id, request.source_space_id)
+    @router.get('/reviews/{review_id}/source-options')
+    def sources(review_id: str, actor=Depends(ingest_role)):
+        return store.sources(actor, review_id)
     @router.post('/reviews/{review_id}/proposal')
     def propose(review_id: str, request: Proposal, actor=Depends(ingest_role)):
         return store.propose(actor, review_id, request.expected_revision, request.title)

@@ -28,7 +28,7 @@
   function clear() {
     controller.abort(); controller = new AbortController(); epoch++; token = ''; actor = null; handoff = null;
     document.querySelectorAll('button').forEach(button => { button.disabled = false; });
-    for (const id of ['identity','configuration','answer','answer-status','citations','reviews','jobs','error','review-status','ingest-status','grant-status','space','grant-identity']) el(id).replaceChildren();
+    for (const id of ['identity','configuration','answer','answer-status','citations','reviews','jobs','error','review-status','ingest-status','grant-status','space','grant-identity','existing-source']) el(id).replaceChildren();
     for (const id of ['workspace','connected','operator-tools','admin-tools','handoff']) el(id).hidden = true;
     el('connect-form').hidden = false; el('token').value = ''; el('question').value = '';
     for (const id of ['source-key','doc-title','doc-body','grant-document']) el(id).value = '';
@@ -54,6 +54,15 @@
     const b = node('button', label, secondary ? 'secondary' : '');
     b.type = 'button'; b.onclick = () => perform(b, handler); parent.append(b); return b;
   }
+  async function refreshSources() {
+    const rows = await api('/rag/documents');
+    const select = el('existing-source');
+    const empty = node('option', 'New source or enter a key'); empty.value = '';
+    select.replaceChildren(empty);
+    for (const row of rows) {
+      const option = node('option', row.source_key); option.value = row.source_key; select.append(option);
+    }
+  }
   function renderReview(box, row) {
     const item = node('article', '', 'item'); item.dataset.reviewId = row.id;
     item.append(node('span', row.state.replace('_',' '), 'badge'), node('p', row.question || 'Shared question text has been withdrawn or expired.'),
@@ -75,9 +84,25 @@
       });
       const resolutionLabel = node('label', 'Resolution note'); const resolution = node('input','');
       resolution.maxLength = 600; resolutionLabel.append(resolution); item.append(resolutionLabel);
+      const sourceLabel = node('label', 'Optional shared source');
+      const sourceSelect = node('select','');
+      const emptySource = node('option','No source link'); emptySource.value = '';
+      sourceSelect.append(emptySource); sourceLabel.append(sourceSelect); item.append(sourceLabel);
+      let sourceOptions = [];
+      button(item, 'Load shared sources', async () => {
+        sourceOptions = await api('/rag/reviews/' + row.id + '/source-options');
+        sourceSelect.replaceChildren(emptySource);
+        sourceOptions.forEach((source, index) => {
+          const option = node('option', source.title + ' · version ' + source.version_id.slice(0, 10));
+          option.value = String(index); sourceSelect.append(option);
+        });
+        text('review-status', sourceOptions.length ? 'Choose a source both people can read.' : 'No shared ready sources.');
+      }, true);
       button(item, 'Resolve without ticket', async () => {
         if (!resolution.value.trim()) throw new Error('Enter a resolution note.');
-        await api('/rag/reviews/' + row.id + '/resolve', { expected_revision: row.revision, resolution: resolution.value.trim() });
+        const source = sourceSelect.value === '' ? null : sourceOptions[Number(sourceSelect.value)];
+        const link = source ? {source_chunk_id: source.id, source_space_id: source.space_id} : {};
+        await api('/rag/reviews/' + row.id + '/resolve', { expected_revision: row.revision, resolution: resolution.value.trim(), ...link });
         await refreshReviews(); text('review-status','Review resolved without creating a ticket.');
       }, true);
     }
@@ -87,6 +112,10 @@
       item.append(node('p', 'Ticket ' + ticket.id + ': ' + ticket.title + ' — ' + ticket.status));
     }, true);
     if (row.resolution) item.append(node('p', row.resolution));
+    if (row.source) button(item, 'View resolution source: ' + row.source.title, async () => {
+      const source = await api('/rag/chunks/' + encodeURIComponent(row.source.id) + '?space_id=' + encodeURIComponent(row.source.space_id));
+      item.append(node('p', source.text, 'muted'));
+    }, true);
     if (row.events.length) item.append(node('p', 'History: ' + row.events.map(e => e.event.replaceAll('_',' ')).join(' → '), 'muted'));
     if (row.requester_id === actor.id && row.question) button(item, 'Withdraw shared question', async () => {
       await api('/rag/reviews/' + row.id, undefined, 'DELETE'); await refreshReviews(); text('review-status','Shared question text withdrawn. Existing approved tickets remain.');
@@ -108,7 +137,7 @@
           const option = node('option', space.model + ' · ' + space.dimensions + ' dimensions'); option.value = space.id; el('space').append(option);
         }
         el('ingest').disabled = !el('space').value;
-        await refreshJobs();
+        await refreshJobs(); await refreshSources();
       }
       if (actor.role === 'admin') for (const identity of await api('/rag/identities')) {
         if (!identity.enabled) continue;
@@ -148,11 +177,13 @@
   });
   el('refresh-reviews').onclick = () => perform(el('refresh-reviews'), refreshReviews);
   el('refresh-jobs').onclick = () => perform(el('refresh-jobs'), refreshJobs);
+  el('existing-source').onchange = () => { el('source-key').value = el('existing-source').value; };
   el('ingest-form').onsubmit = event => {
     event.preventDefault(); perform(el('ingest'), async () => {
       const job = await api('/rag/documents', { source_key: el('source-key').value, title: el('doc-title').value,
         body: el('doc-body').value, space_id: el('space').value });
-      text('ingest-status', 'Queued job ' + job.id + ' · ' + job.status); el('grant-document').value = job.document_id; await refreshJobs();
+      text('ingest-status', 'Queued job ' + job.id + ' · ' + job.status); el('grant-document').value = job.document_id;
+      await refreshJobs(); await refreshSources();
     });
   };
   el('grant-form').onsubmit = event => {

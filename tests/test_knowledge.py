@@ -481,7 +481,7 @@ def test_adopts_legacy_unversioned_database_without_losing_existing_rows(tmp_pat
     with db.connect() as conn:
         assert conn.execute('SELECT body FROM documents').fetchone()['body'] == 'Old body'
         assert conn.execute('SELECT title FROM tickets').fetchone()['title'] == 'Approved before upgrade'
-        assert conn.execute('SELECT count(*) FROM schema_migrations').fetchone()[0] == 4
+        assert conn.execute('SELECT count(*) FROM schema_migrations').fetchone()[0] == 5
         conn.execute("UPDATE schema_migrations SET checksum='tampered' WHERE version=2")
     with pytest.raises(RuntimeError, match='checksum mismatch'):
         db.initialize()
@@ -492,7 +492,7 @@ def test_migration_initialization_serializes_concurrent_startups(tmp_path):
     with ThreadPoolExecutor(max_workers=3) as pool:
         list(pool.map(lambda _: Database(path).initialize(), range(3)))
     with Database(path).connect() as conn:
-        assert conn.execute('SELECT count(*) FROM schema_migrations').fetchone()[0] == 4
+        assert conn.execute('SELECT count(*) FROM schema_migrations').fetchone()[0] == 5
 
 
 def test_legacy_upgrade_preserves_documents_and_tickets_on_selected_backend(store):
