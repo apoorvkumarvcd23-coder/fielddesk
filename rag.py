@@ -127,9 +127,12 @@ class RagService:
                 if type(result['handoff']) is not bool:
                     raise EmbeddingError('invalid_generation')
                 if result['handoff']:
+                    if result['answer'] != '' or result['citations'] != []:
+                        raise EmbeddingError('invalid_generation')
                     outcome = 'unsupported'
                 else:
-                    if not isinstance(result['answer'], str) or not 1 <= len(result['answer'].strip()) <= 1200:
+                    if (not isinstance(result['answer'], str) or len(result['answer']) > 1200
+                            or not result['answer'].strip()):
                         raise EmbeddingError('invalid_generation')
                     proposed = result['citations']
                     if not isinstance(proposed, list) or not 1 <= len(proposed) <= 3:

@@ -173,6 +173,41 @@ def test_fabricated_quote_and_busy_outage_handoff_without_query_logging(rig):
     assert all('projector repair service ticket' not in json.dumps(dict(row)) for row in rows)
 
 
+@pytest.mark.parametrize('output', [
+    {'handoff': True, 'answer': 'discard this', 'citations': []},
+    {'handoff': True, 'answer': '', 'citations': {}},
+    {'handoff': True, 'answer': '', 'citations': [{'chunk_id': 'unexpected', 'quote': 'source'}]},
+    {'handoff': False, 'answer': ' ' * 1200 + 'text', 'citations': []},
+])
+def test_response_grammar_is_enforced_even_if_the_adapter_bypasses_it(rig, output):
+    rig[2].output = output
+    result = ask(rig).json()
+    assert result['handoff'] and result['reason'] == 'invalid_generation'
+    assert result['citations'] == []
+
+
+@pytest.mark.parametrize('ambiguous', [
+    '{"handoff": true, "handoff": false, "answer": "x", "citations": []}',
+    '{"handoff": false, "answer": "x", "citations": [{"chunk_id": "a", "chunk_id": "b"}]}',
+    '[{"handoff": true, "answer": "", "citations": []}]',
+], ids=['duplicate-outcome', 'duplicate-citation-id', 'non-object'])
+def test_ollama_rejects_ambiguous_json_and_releases_the_generation_slot(monkeypatch, ambiguous):
+    replies = iter([ambiguous, '{"handoff": true, "answer": "", "citations": []}'])
+
+    def request(self, path, payload=None):
+        if path == '/api/tags':
+            return {'models': [{'name': self.model, 'digest': 'fixed-digest'}]}
+        return {'done': True, 'response': next(replies)}
+
+    monkeypatch.setattr(OllamaEmbedder, '_request', request)
+    generator = OllamaGenerator()
+    evidence = [{'id': 'chunk', 'text': 'Synthetic repair note.'}]
+    with pytest.raises(EmbeddingError, match='invalid_generation'):
+        generator.generate('repair', evidence)
+    result, _ = generator.generate('repair', evidence)
+    assert result == {'handoff': True, 'answer': '', 'citations': []}
+
+
 def test_query_prefix_and_generation_transport_budgets(monkeypatch):
     calls = []
     def request(self, path, payload=None):

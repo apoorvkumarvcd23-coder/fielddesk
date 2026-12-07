@@ -21,6 +21,16 @@ SCHEMA = {
 }
 
 
+def unique_json_object(pairs):
+    """Reject ambiguous model output at every object nesting level."""
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError('duplicate JSON key')
+        result[key] = value
+    return result
+
+
 def citation_schema(evidence):
     """Constrain copying to this request's actual IDs and exact source spans.
 
@@ -95,9 +105,11 @@ class OllamaGenerator(OllamaEmbedder):
             if result.get('done') is not True or result.get('done_reason') == 'length':
                 raise EmbeddingError('incomplete_generation')
             try:
-                output = json.loads(result.get('response', ''))
-            except (TypeError, ValueError):
+                output = json.loads(result.get('response', ''), object_pairs_hook=unique_json_object)
+            except (TypeError, ValueError, RecursionError):
                 raise EmbeddingError('invalid_generation') from None
+            if not isinstance(output, dict):
+                raise EmbeddingError('invalid_generation')
             counters = {key: result.get(key) for key in (
                 'prompt_eval_count', 'eval_count', 'total_duration', 'load_duration'
             ) if isinstance(result.get(key), int) and result[key] >= 0}
