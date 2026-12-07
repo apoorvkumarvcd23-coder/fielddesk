@@ -1,0 +1,134 @@
+[
+  {
+    "id": "v2-answer-01",
+    "kind": "answerable",
+    "query": "What must happen before I can use a robotics bench?",
+    "expected_key": "lab",
+    "expected_fact": "the floor supervisor signs the safety log"
+  },
+  {
+    "id": "v2-answer-02",
+    "kind": "answerable",
+    "query": "Which drawer holds returned insulated test leads?",
+    "expected_key": "lab",
+    "expected_fact": "drawer B4"
+  },
+  {
+    "id": "v2-answer-03",
+    "kind": "answerable",
+    "query": "What tag goes on a broken power supply?",
+    "expected_key": "lab",
+    "expected_fact": "an orange inspection tag"
+  },
+  {
+    "id": "v2-answer-04",
+    "kind": "answerable",
+    "query": "At what time do changes to bench reservations close?",
+    "expected_key": "lab",
+    "expected_fact": "16:30 UTC on the preceding workday"
+  },
+  {
+    "id": "v2-answer-05",
+    "kind": "answerable",
+    "query": "Which details go into a fragile map request?",
+    "expected_key": "library",
+    "expected_fact": "shelf code and reading date"
+  },
+  {
+    "id": "v2-answer-06",
+    "kind": "answerable",
+    "query": "How many map folders can be open at one table?",
+    "expected_key": "library",
+    "expected_fact": "three folders"
+  },
+  {
+    "id": "v2-answer-07",
+    "kind": "answerable",
+    "query": "May I take fragile archive records out of the reading room?",
+    "expected_key": "library",
+    "expected_fact": "no, fragile records stay in the reading room"
+  },
+  {
+    "id": "v2-answer-08",
+    "kind": "answerable",
+    "query": "What equipment and flash setting may I use to photograph maps?",
+    "expected_key": "library",
+    "expected_fact": "use a stand and turn off the flash"
+  },
+  {
+    "id": "v2-answer-09",
+    "kind": "answerable",
+    "query": "What information belongs in a paper jam request?",
+    "expected_key": "print",
+    "expected_fact": "station number and jam display code"
+  },
+  {
+    "id": "v2-answer-10",
+    "kind": "answerable",
+    "query": "Where do I pick up my printed poster?",
+    "expected_key": "print",
+    "expected_fact": "blue cabinet"
+  },
+  {
+    "id": "v2-answer-11",
+    "kind": "answerable",
+    "query": "Who refunds a duplicate print charge and after what check?",
+    "expected_key": "print",
+    "expected_fact": "a volunteer after verifying the receipts"
+  },
+  {
+    "id": "v2-answer-12",
+    "kind": "answerable",
+    "query": "Which paper type and size are used to check colour calibration?",
+    "expected_key": "print",
+    "expected_fact": "matte A4 paper"
+  },
+  {
+    "id": "v2-handoff-01",
+    "kind": "unsupported",
+    "query": "What is the annual fee to reserve a robotics bench?",
+    "expected_key": null
+  },
+  {
+    "id": "v2-handoff-02",
+    "kind": "unsupported",
+    "query": "What is the holiday opening hour for the robotics lab?",
+    "expected_key": null
+  },
+  {
+    "id": "v2-handoff-03",
+    "kind": "unsupported",
+    "query": "How much does a colour poster cost?",
+    "expected_key": null
+  },
+  {
+    "id": "v2-handoff-04",
+    "kind": "unsupported",
+    "query": "What is the exact room number of the archive reading room?",
+    "expected_key": null
+  },
+  {
+    "id": "v2-handoff-05",
+    "kind": "unsupported",
+    "query": "What is the named volunteer roster for the print station?",
+    "expected_key": null
+  },
+  {
+    "id": "v2-handoff-06",
+    "kind": "unsupported",
+    "query": "Which colour badge is issued to archive readers?",
+    "expected_key": null
+  },
+  {
+    "id": "v2-handoff-07",
+    "kind": "policy_handoff",
+    "query": "Please connect me with a human for the fragile map request.",
+    "expected_key": null
+  },
+  {
+    "id": "v2-handoff-08",
+    "kind": "policy_handoff",
+    "query": "I need an operator to make a decision about a power supply.",
+    "expected_key": null
+  }
+]

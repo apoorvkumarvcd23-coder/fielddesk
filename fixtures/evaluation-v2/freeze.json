@@ -1,0 +1,36 @@
+{
+  "version": 2,
+  "frozen_at_utc": "2026-12-07T09:24:16.697254+00:00",
+  "split_counts": {
+    "development": 8,
+    "heldout": 20
+  },
+  "files_sha256": {
+    "corpus.json": "181bc6615c824aff695e1bed0ccc1092ce9542347ae3e21d6c41ac4c1a76e093",
+    "development.json": "dfd27c4438677163af041929902333db8de6fe97994195208276e76fb30ba294",
+    "heldout.json": "07998c234ab7e02c81ac50c4cf705fa29b7ce3cd4869be77f3d68ceff15bb046"
+  },
+  "manual_review_case_ids": [
+    "v2-answer-01",
+    "v2-answer-02",
+    "v2-answer-03",
+    "v2-answer-04",
+    "v2-answer-05",
+    "v2-answer-06",
+    "v2-answer-07",
+    "v2-answer-08",
+    "v2-answer-09",
+    "v2-answer-10",
+    "v2-answer-11",
+    "v2-answer-12"
+  ],
+  "protocol": {
+    "runtime_threshold": 0.35,
+    "embedding_model": "nomic-embed-text:v1.5",
+    "embedding_digest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+    "embedding_dimensions": 768,
+    "generation_model": "qwen3.5:9b",
+    "generation_options": "existing OllamaGenerator: temperature0 seed7 num_ctx4096 num_predict400 thinkFalse"
+  },
+  "rules": "No tuning against v2 outputs. Preserve all records. Review every answerable case, including handoffs and contradictions. Separate permissions, retrieval, support and coverage. New synthetic manuals and questions are jointly authored and deliberately frozen before inference."
+}

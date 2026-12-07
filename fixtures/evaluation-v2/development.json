@@ -1,0 +1,50 @@
+[
+  {
+    "id": "dev-denial-01",
+    "kind": "denial",
+    "scenario": "missing_auth",
+    "expected_status": 401
+  },
+  {
+    "id": "dev-denial-02",
+    "kind": "denial",
+    "scenario": "invalid_auth",
+    "expected_status": 401
+  },
+  {
+    "id": "dev-denial-03",
+    "kind": "denial",
+    "scenario": "disabled_identity",
+    "expected_status": 401
+  },
+  {
+    "id": "dev-denial-04",
+    "kind": "denial",
+    "scenario": "ungranted_chunk",
+    "expected_status": 404
+  },
+  {
+    "id": "dev-denial-05",
+    "kind": "denial",
+    "scenario": "revoked_chunk",
+    "expected_status": 404
+  },
+  {
+    "id": "dev-denial-06",
+    "kind": "denial",
+    "scenario": "disabled_document",
+    "expected_status": 404
+  },
+  {
+    "id": "dev-denial-07",
+    "kind": "denial",
+    "scenario": "foreign_trace",
+    "expected_status": 404
+  },
+  {
+    "id": "dev-denial-08",
+    "kind": "denial",
+    "scenario": "requester_ingest",
+    "expected_status": 403
+  }
+]
