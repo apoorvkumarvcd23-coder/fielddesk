@@ -76,12 +76,18 @@ class ReviewStore:
                     (str(uuid4()), review_id, actor_id, kind, self.clock()))
 
     def create(self, actor, trace_id, message, consent):
+        from rag import TRACE_RETENTION_SECONDS
+
         if consent is not True:
             raise HTTPException(422, 'Explicit sharing consent required')
         self.purge()
         with self.db.connect() as conn:
             actor = self.actor(conn, actor)
-            trace = self.db.run(conn, 'SELECT * FROM rag_traces WHERE id=? AND identity_id=?', (trace_id, actor['id'])).fetchone()
+            suffix = ' FOR KEY SHARE OF t' if self.db.postgres else ''
+            trace = self.db.run(conn, '''SELECT t.* FROM rag_traces t
+                LEFT JOIN rag_trace_observations o ON o.trace_id=t.id
+                WHERE t.id=? AND t.identity_id=? AND (o.finished_at IS NULL OR o.finished_at>?)''' + suffix,
+                (trace_id, actor['id'], self.clock() - TRACE_RETENTION_SECONDS)).fetchone()
             if not trace:
                 raise HTTPException(404, 'Unknown trace')
             if trace['outcome']=='answered' or json.loads(trace['metadata']).get('query_sha256')!=hashlib.sha256(message.encode()).hexdigest():

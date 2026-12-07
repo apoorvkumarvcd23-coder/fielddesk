@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 from fastapi.testclient import TestClient
 import pytest
@@ -13,7 +14,7 @@ from app import create_app
 from embeddings import EmbeddingError, HashEmbedder, OllamaEmbedder
 from generation import OllamaGenerator, citation_schema
 from knowledge import run_once
-from rag import add_identity, set_grant
+from rag import TRACE_RETENTION_SECONDS, add_identity, set_grant
 from storage import Database
 
 
@@ -199,6 +200,37 @@ def test_owner_trace_filters_chunk_ids_after_revocation(rig):
     result = client.get(path, headers=headers).json()
     assert json.loads(result['metadata'])['chunk_ids'] == []
     assert result['outcome'] == 'answered'
+
+
+def test_usage_is_actor_scoped_and_expired_unlinked_traces_are_pruned(rig):
+    client, app, _, actors, *_ = rig
+    trace = ask(rig).json()['trace_id']
+    alice, bob = (actors[name]['headers'] for name in ('alice', 'bob'))
+    stats = client.get('/rag/usage', headers=alice).json()
+    assert stats['answered'] == stats['requests_observed'] == 1
+    assert stats['output_tokens_observed'] == 12 and stats['p95_ms'] >= 0
+    assert 'projector' not in json.dumps(stats)
+    assert client.get('/rag/usage', headers=bob).json()['requests_observed'] == 0
+    with app.state.db.connect() as conn:
+        app.state.db.run(conn, 'UPDATE rag_trace_observations SET finished_at=? WHERE trace_id=?',
+                         (time.time() - TRACE_RETENTION_SECONDS - 10, trace))
+    assert client.get('/rag/usage', headers=alice).json()['requests_observed'] == 0
+    assert client.get('/rag/traces/' + trace, headers=alice).status_code == 404
+
+
+def test_question_quota_denies_before_inference_and_resets_on_next_minute(rig, monkeypatch):
+    client, app, generator, actors, *_ = rig
+    now = time.time()
+    actor = actors['alice']['id']
+    reserve = app.state.rag.reserve_request
+    for _ in range(30):
+        reserve(actor, now)
+    monkeypatch.setattr(app.state.rag, 'reserve_request', lambda identity, _: reserve(identity, now))
+    denied = ask(rig)
+    assert denied.status_code == 429 and int(denied.headers['Retry-After']) > 0
+    assert not generator.seen
+    assert client.get('/rag/usage', headers=actors['bob']['headers']).json()['requests_observed'] == 0
+    reserve(actor, now + 60)
 
 
 @pytest.mark.parametrize('output', [

@@ -21,6 +21,8 @@ EVIDENCE_SQL = '''FROM document_chunks c
     JOIN rag_identities i ON i.id=g.identity_id AND i.enabled=1
     WHERE i.id=? AND t.space_id=?'''
 FIELDS = 'c.id,c.version_id,v.document_id,v.title,c.text,c.start_offset,c.end_offset'
+REQUESTS_PER_MINUTE = 30
+TRACE_RETENTION_SECONDS = 7 * 86400
 
 
 class RagRequest(BaseModel):
@@ -106,8 +108,58 @@ class RagService:
                 rows = rows[:3]
         return [r for r in rows if r['score'] is not None and r['score'] >= self.threshold]
 
+    def reserve_request(self, actor_id, now):
+        minute = int(now) // 60 * 60
+        with self.db.connect() as conn:
+            reserved = self.db.run(conn, '''INSERT INTO rag_usage_window VALUES (?,?,1)
+                ON CONFLICT(identity_id) DO UPDATE SET
+                request_count=CASE WHEN rag_usage_window.window_start < excluded.window_start
+                                   THEN 1 ELSE rag_usage_window.request_count+1 END,
+                window_start=CASE WHEN rag_usage_window.window_start < excluded.window_start
+                                  THEN excluded.window_start ELSE rag_usage_window.window_start END
+                WHERE rag_usage_window.window_start < excluded.window_start OR rag_usage_window.request_count < ?
+                RETURNING request_count''', (actor_id, minute, REQUESTS_PER_MINUTE)).fetchone()
+            if not reserved:
+                raise HTTPException(429, 'Question quota reached. Try again next minute.',
+                                    headers={'Retry-After': str(max(1, 60 - int(now) % 60))})
+
+    def prune_traces(self, conn, now):
+        suffix = ' FOR UPDATE OF t SKIP LOCKED' if self.db.postgres else ''
+        old = self.db.run(conn, '''SELECT t.id FROM rag_trace_observations observation
+            JOIN rag_traces t ON t.id=observation.trace_id WHERE observation.finished_at<?
+            AND NOT EXISTS (SELECT 1 FROM rag_reviews WHERE trace_id=t.id)
+            ORDER BY observation.finished_at,t.id LIMIT 200''' + suffix,
+                          (now - TRACE_RETENTION_SECONDS,)).fetchall()
+        if old:
+            placeholders = ','.join('?' for _ in old)
+            self.db.run(conn, f'''DELETE FROM rag_traces WHERE id IN ({placeholders})
+                AND NOT EXISTS (SELECT 1 FROM rag_reviews WHERE trace_id=rag_traces.id)''',
+                        tuple(row['id'] for row in old))
+
+    def usage(self, actor_id, now):
+        with self.db.connect() as conn:
+            self.prune_traces(conn, now)
+            rows = self.db.run(conn, '''SELECT t.elapsed_ms,t.metadata,t.outcome
+                FROM rag_traces t JOIN rag_trace_observations o ON o.trace_id=t.id
+                WHERE t.identity_id=? AND o.finished_at>=?
+                ORDER BY o.finished_at DESC,t.id LIMIT 1000''',
+                (actor_id, now - TRACE_RETENTION_SECONDS)).fetchall()
+        times = sorted(row['elapsed_ms'] for row in rows)
+        metadata = [json.loads(row['metadata']) for row in rows]
+        return {
+            'requests_observed': len(rows), 'max_observations': 1000, 'window_days': 7,
+            'answered': sum(row['outcome'] == 'answered' for row in rows),
+            'p50_ms': times[math.ceil(len(times) * .5) - 1] if times else None,
+            'p95_ms': times[math.ceil(len(times) * .95) - 1] if times else None,
+            'prompt_tokens_observed': sum(int(m.get('prompt_eval_count', 0)) for m in metadata),
+            'output_tokens_observed': sum(int(m.get('eval_count', 0)) for m in metadata),
+            'responses_with_token_counters': sum('prompt_eval_count' in m or 'eval_count' in m for m in metadata),
+            'requests_per_minute': REQUESTS_PER_MINUTE,
+        }
+
     def answer(self, actor, question):
         started = time.perf_counter()
+        self.reserve_request(actor['id'], time.time())
         trace_id, outcome, citations, answer, metadata = str(uuid4()), 'unsupported', [], '', {}
         space_id = self.embedder.space.id if self.embedder else 'unconfigured'
         try:
@@ -178,10 +230,13 @@ class RagService:
         metadata = {**metadata, 'chunk_ids': [r['chunk_id'] for r in citations],
                     'query_sha256': hashlib.sha256(question.encode()).hexdigest()}
         with self.db.connect() as conn:
+            finished_at = time.time()
+            self.prune_traces(conn, finished_at)
             self.db.run(conn, 'INSERT INTO rag_traces VALUES (?,?,?,?,?,?)', (
                 trace_id, actor['id'], space_id, outcome,
                 (time.perf_counter()-started)*1000, json.dumps(metadata),
             ))
+            self.db.run(conn, 'INSERT INTO rag_trace_observations VALUES (?,?)', (trace_id, finished_at))
         return {'answer': answer, 'citations': citations, 'handoff': handoff,
                 'reason': outcome, 'trace_id': trace_id, 'mode': 'local-model-rag',
                 'storage': 'pgvector' if self.db.postgres else 'sqlite-exact-scan'}
@@ -241,8 +296,12 @@ def install_routes(app, knowledge, embedder=None, generator=None):
     @router.get('/traces/{trace_id}')
     def trace(trace_id: str, actor=Depends(identity)):
         with service.db.connect() as conn:
-            row = service.db.run(conn, 'SELECT * FROM rag_traces WHERE id=? AND identity_id=?',
-                                 (trace_id, actor['id'])).fetchone()
+            now = time.time()
+            service.prune_traces(conn, now)
+            row = service.db.run(conn, '''SELECT t.* FROM rag_traces t
+                LEFT JOIN rag_trace_observations o ON o.trace_id=t.id
+                WHERE t.id=? AND t.identity_id=? AND (o.finished_at IS NULL OR o.finished_at>=?)''',
+                (trace_id, actor['id'], now - TRACE_RETENTION_SECONDS)).fetchone()
             if not row:
                 raise HTTPException(404, 'Unknown trace')
             result = dict(row)
@@ -251,6 +310,10 @@ def install_routes(app, knowledge, embedder=None, generator=None):
                                      if service.permitted(conn, actor['id'], row['space_id'], cid)]
             result['metadata'] = json.dumps(metadata)
             return result
+
+    @router.get('/usage')
+    def usage(actor=Depends(identity)):
+        return service.usage(actor['id'], time.time())
 
     # Import here avoids the application factory's request-model import cycle.
     from app import KnowledgeDocument

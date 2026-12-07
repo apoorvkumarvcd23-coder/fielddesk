@@ -81,6 +81,11 @@ jobs:
       - name: Compare RAG with the same model without retrieval
         if: contains(github.event.head_commit.message, '[compare-grounding]')
         run: python compare_answer_grounding.py --rag-report artifacts/frozen-development.json --output artifacts/paired-grounding.json
+      - name: Fresh frozen release assessment and separate permission cases
+        if: contains(github.event.head_commit.message, '[evaluate-heldout-v2]')
+        run: |
+          python evaluate_frozen.py --version 2 --postgres --output artifacts/frozen-v2-denials.json
+          python evaluate_frozen.py --version 2 --postgres --split heldout --confirm-heldout --output artifacts/frozen-v2-heldout.json
       - name: Actual learned worker crash restart and exact replay
         run: python demo_indexing.py --backend ollama --postgres --output artifacts/actual-worker-restart.json
       - name: Actual Chromium workflow and full app-process stop restart
@@ -96,6 +101,8 @@ jobs:
             artifacts/frozen-development.json
             artifacts/frozen-heldout.json
             artifacts/paired-grounding.json
+            artifacts/frozen-v2-denials.json
+            artifacts/frozen-v2-heldout.json
             artifacts/workflow/*.json
             artifacts/workflow/*.png
             artifacts/workflow/*.log

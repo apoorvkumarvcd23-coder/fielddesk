@@ -144,4 +144,13 @@ def migrations(postgres):
             'ALTER TABLE rag_reviews ADD COLUMN source_chunk_id TEXT REFERENCES document_chunks(id)',
             'ALTER TABLE rag_reviews ADD COLUMN source_space_id TEXT REFERENCES embedding_spaces(id)',
         ]),
+        (6, [
+            '''CREATE TABLE rag_usage_window (
+                identity_id TEXT PRIMARY KEY REFERENCES rag_identities(id),
+                window_start BIGINT NOT NULL, request_count INTEGER NOT NULL CHECK(request_count > 0))''',
+            '''CREATE TABLE rag_trace_observations (
+                trace_id TEXT PRIMARY KEY REFERENCES rag_traces(id) ON DELETE CASCADE,
+                finished_at DOUBLE PRECISION NOT NULL)''',
+            'CREATE INDEX rag_observation_finished_idx ON rag_trace_observations(finished_at,trace_id)',
+        ]),
     ]

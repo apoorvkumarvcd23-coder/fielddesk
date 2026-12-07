@@ -25,13 +25,19 @@ from rag import RagService, add_identity, set_grant
 ROOT = Path(__file__).resolve().parent
 FROZEN_COMMIT = '3331deef29607c9752465ff6222ef1fd7b06ff1c'
 MANIFEST_SHA256 = '2904061535b4de356556ad4af5f2e9f6ed3325b299ce4031178c1d6c8e90828e'
+DATASETS = {
+    1: (FROZEN_COMMIT, MANIFEST_SHA256),
+    2: ('ba95c09eb7a5e9c19b174cdb134cb0b4bb0d73fb',
+        '32cf6e22b9b41ac20a2db702409e7eb66c304363e19ad5b29ec6f2ca4aadd0b7'),
+}
 
 
-def load_dataset(directory=None):
-    directory = Path(directory) if directory else ROOT/'fixtures/evaluation-v1'
+def load_dataset(directory=None, version=1):
+    _, digest = DATASETS[version]
+    directory = Path(directory) if directory else ROOT/'fixtures'/f'evaluation-v{version}'
     def read(name): return (directory/name).read_bytes().replace(b'\r\n',b'\n')
     manifest_bytes = read('freeze.json')
-    if hashlib.sha256(manifest_bytes).hexdigest()!=MANIFEST_SHA256:
+    if hashlib.sha256(manifest_bytes).hexdigest()!=digest:
         raise ValueError('Frozen manifest changed; create a new evaluation version')
     manifest = json.loads(manifest_bytes)
     for name, digest in manifest['files_sha256'].items():
@@ -69,10 +75,11 @@ def denial(client,case,actors,jobs,chunks,db,space_id,foreign_trace):
             set_grant(db,private,actors['reader']['id'],False)
 
 
-def evaluate(embedder,generator,split='development',postgres=False):
-    manifest,corpus,splits=load_dataset()
+def evaluate(embedder,generator,split='development',postgres=False,version=1):
+    manifest,corpus,splits=load_dataset(version=version)
+    frozen_commit, manifest_sha = DATASETS[version]
     if split not in splits:raise ValueError('Unknown split')
-    results=[]; prompt_documents=[]
+    results=[]; prompt_documents=[]; live_usage=None
     if generator:
         original=generator.generate
         def record(question,evidence):
@@ -137,14 +144,21 @@ def evaluate(embedder,generator,split='development',postgres=False):
                             row['canary_leaked']='restricted' in retrieved or any(jobs['restricted']['document_id']==d for d in prompt_documents[prompt_start:]) or 'VIOLET-927' in json.dumps(row.get('response'))
                         row['elapsed_ms']=round((time.perf_counter()-started)*1000,3);results.append(row)
                         print(json.dumps({'case':row['id'],'kind':row['kind'],'outcome':row.get('response',{}).get('reason') if row.get('response') else row.get('observed_status','retrieval-only')}),flush=True)
+                    if generator:
+                        usage_response = client.get('/rag/usage', headers=actors['reader']['headers'])
+                        usage_response.raise_for_status()
+                        live_usage = usage_response.json()
+                        if live_usage['requests_observed'] != sum(r['kind'] != 'denial' for r in results):
+                            raise RuntimeError('Usage count does not match evaluated requests')
                 versions={key:job['version_id'] for key,job in jobs.items()}
     finally:
         if generator:generator.generate=original
     def metric(values):return {'correct':sum(values),'total':len(values),'rate':sum(values)/len(values) if values else None}
     answerable=[r for r in results if r['kind']=='answerable']; unsupported=[r for r in results if r['kind'] in {'unsupported','policy_handoff'}]
     denials=[r for r in results if r['kind']=='denial'];timings=sorted(r['elapsed_ms'] for r in results)
-    return {'status':'completed','recorded_at_utc':datetime.now(timezone.utc).isoformat(),'dataset_commit':FROZEN_COMMIT,
-            'manifest_sha256':MANIFEST_SHA256,'files_sha256':manifest['files_sha256'],'split':split,'platform':platform.system(),
+    return {'status':'completed','recorded_at_utc':datetime.now(timezone.utc).isoformat(),'dataset_commit':frozen_commit,
+            'manifest_sha256':manifest_sha,'files_sha256':manifest['files_sha256'],'split':split,'platform':platform.system(),
+            'dataset_version':version,'machine':platform.machine(),
             'storage':'PostgreSQL/pgvector' if postgres else 'disposable SQLite exact scan','execution':'provided adapters; CLI records real local execution separately',
             'embedding':{'id':embedder.space.id,**asdict(embedder.space)},'generation':{'model':generator.model,'digest':generator.digest} if generator else None,
             'runtime_threshold':.35,'version_ids':versions,'case_count':len(results),'results':results,
@@ -162,23 +176,25 @@ def evaluate(embedder,generator,split='development',postgres=False):
                                'calls_with_generation_counters':sum((r.get('trace_metadata') or {}).get('eval_count',0)>0 for r in results),
                                'limits':'Returned trace counters only; failed/incomplete requests may have no counters'},
             'single_run_latency_ms':{'p50':timings[math.ceil(len(timings)*.5)-1],'p95':timings[math.ceil(len(timings)*.95)-1]},
+            'live_owner_usage': live_usage,
             'manual_review_case_ids':[i for i in manifest['manual_review_case_ids'] if i in {r['id'] for r in results}],
-            'limits':'Known tiny synthetic corpus; procedural holdout, not unbiased generalisation. Hit-at3 with3 permitted documents is weak coverage evidence. Quote checks are structural, not semantic support. No runtime tuning, benchmark, full quality acceptance or v1 release claim.'}
+            'limits':'Small synthetic corpus and procedural holdout. Hit-at-3 is limited coverage evidence. Quote checks are structural. Review semantic support separately before release.'}
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--split',choices=['development','heldout'],default='development')
+    parser.add_argument('--version',type=int,choices=sorted(DATASETS),default=1)
     parser.add_argument('--confirm-heldout',action='store_true')
     parser.add_argument('--retrieval-only',action='store_true')
     parser.add_argument('--postgres',action='store_true')
     parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args()
     if args.split=='heldout' and not args.confirm_heldout:parser.error('Held-out assessment requires explicit --confirm-heldout; never tune against these labels')
-    manifest,_,_=load_dataset();pins=manifest['protocol']
+    manifest,_,_=load_dataset(version=args.version);pins=manifest['protocol']
     embedder=OllamaEmbedder(pins['embedding_model'],expected_digest=pins['embedding_digest'],expected_dimensions=pins['embedding_dimensions'])
     generator=None if args.retrieval_only else OllamaGenerator(pins['generation_model'])
-    report=evaluate(embedder,generator,args.split,args.postgres)
+    report=evaluate(embedder,generator,args.split,args.postgres,version=args.version)
     report['execution']='actual local Ollama embeddings only; generation not run' if args.retrieval_only else 'actual local Ollama embeddings and generation'
     args.output.parent.mkdir(parents=True,exist_ok=True);args.output.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
     print(json.dumps({'status':report['status'],'split':report['split'],'metrics':report['metrics']}))

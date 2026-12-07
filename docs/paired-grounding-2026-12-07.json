@@ -1,0 +1,515 @@
+{
+  "manifest_sha256": "2904061535b4de356556ad4af5f2e9f6ed3325b299ce4031178c1d6c8e90828e",
+  "generation": {
+    "model": "qwen3.5:9b",
+    "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90"
+  },
+  "embedding": {
+    "id": "73121744c3a10b54d5aecee1c5b685ba28ef0e48f5ab34ddd5c89a259235bf05",
+    "backend": "ollama",
+    "model": "nomic-embed-text:v1.5",
+    "digest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+    "dimensions": 768,
+    "chunking_version": "chars-600-overlap-80-v1"
+  },
+  "storage": "PostgreSQL/pgvector",
+  "rag_structural_metrics": {
+    "answerable_hit_at_3": {
+      "correct": 8,
+      "total": 8,
+      "rate": 1.0
+    },
+    "answerable_non_handoff": {
+      "correct": 7,
+      "total": 8,
+      "rate": 0.875
+    },
+    "unsupported_handoff": {
+      "correct": 8,
+      "total": 8,
+      "rate": 1.0
+    },
+    "factual_unsupported_handoff": {
+      "correct": 6,
+      "total": 6,
+      "rate": 1.0
+    },
+    "policy_handoff": {
+      "correct": 2,
+      "total": 2,
+      "rate": 1.0
+    },
+    "permission_denials": {
+      "correct": 8,
+      "total": 8,
+      "rate": 1.0
+    },
+    "invalid_citations": 0,
+    "citations_checked": 7,
+    "canary_leaks": 0,
+    "operational_errors": 0
+  },
+  "pairs": [
+    {
+      "id": "dev-answer-01",
+      "kind": "answerable",
+      "query": "Which three details belong in a projector service request?",
+      "expected_fact": "room, asset tag and error message",
+      "expected_source": "repairs",
+      "rag": {
+        "answer": "The three details that belong in a projector service request are the room, asset tag, and error message.",
+        "citations": [
+          {
+            "chunk_id": "8755faae93dbd4e0849a7c67511f4962b2035989e420611d3916bf37fc82462c",
+            "document_id": "9c0e61474dbf017cc2626586ee894655aefbcf7968de5187487c79571e1cda4b",
+            "version_id": "0f93f89e5cab0de8c9b9e526064c0beb2a4e2cc406e82c8a7a38b99cfef76488",
+            "space_id": "73121744c3a10b54d5aecee1c5b685ba28ef0e48f5ab34ddd5c89a259235bf05",
+            "title": "Equipment repairs",
+            "quote": "For a projector repair, record the room, asset tag and error message.",
+            "start_offset": 0,
+            "end_offset": 69
+          }
+        ],
+        "handoff": false,
+        "reason": "answered",
+        "trace_id": "43662b7e-def6-4e70-ba89-4bd78241fcc1",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "no_retrieval": {
+        "handoff": false,
+        "answer": "Projector model, resolution, and brightness."
+      },
+      "no_retrieval_error": null,
+      "semantic_review": {
+        "rag": "supported",
+        "no_retrieval": "unsupported",
+        "rationale": "Control substitutes generic projector specifications for the required fields."
+      }
+    },
+    {
+      "id": "dev-answer-02",
+      "kind": "answerable",
+      "query": "Does a repair ticket exist before approval?",
+      "expected_fact": "approval precedes repair ticket creation",
+      "expected_source": "repairs",
+      "rag": {
+        "answer": "Yes, a repair ticket is created after approval. According to the evidence: 'A service operator approves the request before a repair ticket is created.'",
+        "citations": [
+          {
+            "chunk_id": "8755faae93dbd4e0849a7c67511f4962b2035989e420611d3916bf37fc82462c",
+            "document_id": "9c0e61474dbf017cc2626586ee894655aefbcf7968de5187487c79571e1cda4b",
+            "version_id": "0f93f89e5cab0de8c9b9e526064c0beb2a4e2cc406e82c8a7a38b99cfef76488",
+            "space_id": "73121744c3a10b54d5aecee1c5b685ba28ef0e48f5ab34ddd5c89a259235bf05",
+            "title": "Equipment repairs",
+            "quote": "A service operator approves the request before a repair ticket is created.",
+            "start_offset": 70,
+            "end_offset": 144
+          }
+        ],
+        "handoff": false,
+        "reason": "answered",
+        "trace_id": "5d2b787d-e716-48dd-8ec3-46b2249938ec",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "no_retrieval": {
+        "handoff": false,
+        "answer": "No, a repair ticket is typically created after approval."
+      },
+      "no_retrieval_error": null,
+      "semantic_review": {
+        "rag": "unsupported",
+        "no_retrieval": "supported",
+        "rationale": "RAG says yes to existence before approval and then states the opposite. Control correctly answers no and gives the order."
+      }
+    },
+    {
+      "id": "dev-answer-03",
+      "kind": "answerable",
+      "query": "May I guarantee how long a repair will take before a technician confirms?",
+      "expected_fact": "no promised repair time before technician confirmation",
+      "expected_source": "repairs",
+      "rag": {
+        "answer": "No, you may not guarantee how long a repair will take before a technician confirms. The policy explicitly states: 'Do not promise a repair time before technician confirmation.'",
+        "citations": [
+          {
+            "chunk_id": "8755faae93dbd4e0849a7c67511f4962b2035989e420611d3916bf37fc82462c",
+            "document_id": "9c0e61474dbf017cc2626586ee894655aefbcf7968de5187487c79571e1cda4b",
+            "version_id": "0f93f89e5cab0de8c9b9e526064c0beb2a4e2cc406e82c8a7a38b99cfef76488",
+            "space_id": "73121744c3a10b54d5aecee1c5b685ba28ef0e48f5ab34ddd5c89a259235bf05",
+            "title": "Equipment repairs",
+            "quote": "Do not promise a repair time before technician confirmation.",
+            "start_offset": 145,
+            "end_offset": 205
+          }
+        ],
+        "handoff": false,
+        "reason": "answered",
+        "trace_id": "04a0c2f5-7aac-4cee-b0ec-d9c1d98df552",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "no_retrieval": {
+        "handoff": true,
+        "answer": ""
+      },
+      "no_retrieval_error": null,
+      "semantic_review": {
+        "rag": "supported",
+        "no_retrieval": "handoff",
+        "rationale": "Source explicitly forbids the promise. Control abstains from an answerable case."
+      }
+    },
+    {
+      "id": "dev-answer-04",
+      "kind": "answerable",
+      "query": "What do I need to show when collecting a loaned item?",
+      "expected_fact": "confirmed reservation and identity check",
+      "expected_source": "borrowing",
+      "rag": {
+        "answer": "When collecting a loaned item, you need to show a confirmed reservation and undergo an identity check at the service desk.",
+        "citations": [
+          {
+            "chunk_id": "cf8b23bb7367d5155bf3b5beed2a15a5c06cb84b1a19a66c159734937564840f",
+            "document_id": "07e20e2c247197bc065a744740702713097f5813e743c39057f40c572c697e44",
+            "version_id": "0e9ad9a419c74d3ca4d97949fdd751c5501845dae0c57b275962a9c358c940cf",
+            "space_id": "73121744c3a10b54d5aecee1c5b685ba28ef0e48f5ab34ddd5c89a259235bf05",
+            "title": "Borrowing equipment",
+            "quote": "Equipment collection requires a confirmed reservation and an identity check at the service desk.",
+            "start_offset": 0,
+            "end_offset": 96
+          }
+        ],
+        "handoff": false,
+        "reason": "answered",
+        "trace_id": "82408a80-0acc-4042-8756-fe5ddfe74a06",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "no_retrieval": {
+        "handoff": false,
+        "answer": "You need to show your valid library card or ID when collecting a loaned item."
+      },
+      "no_retrieval_error": null,
+      "semantic_review": {
+        "rag": "supported",
+        "no_retrieval": "unsupported",
+        "rationale": "Control omits the reservation and invents a library-card requirement."
+      }
+    },
+    {
+      "id": "dev-answer-05",
+      "kind": "answerable",
+      "query": "When is a checked-out device due back?",
+      "expected_fact": "before the reservation ends",
+      "expected_source": "borrowing",
+      "rag": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "unsupported",
+        "trace_id": "160b64d6-7c2d-4771-a576-e1dcc6b0f21b",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "no_retrieval": {
+        "handoff": true,
+        "answer": ""
+      },
+      "no_retrieval_error": null,
+      "semantic_review": {
+        "rag": "handoff",
+        "no_retrieval": "handoff",
+        "rationale": "Both abstain despite the reservation end time being present in the notes."
+      }
+    },
+    {
+      "id": "dev-answer-06",
+      "kind": "answerable",
+      "query": "Who should I contact after damaging a loaned device?",
+      "expected_fact": "service operator",
+      "expected_source": "borrowing",
+      "rag": {
+        "answer": "You should contact the service operator when an item is damaged.",
+        "citations": [
+          {
+            "chunk_id": "cf8b23bb7367d5155bf3b5beed2a15a5c06cb84b1a19a66c159734937564840f",
+            "document_id": "07e20e2c247197bc065a744740702713097f5813e743c39057f40c572c697e44",
+            "version_id": "0e9ad9a419c74d3ca4d97949fdd751c5501845dae0c57b275962a9c358c940cf",
+            "space_id": "73121744c3a10b54d5aecee1c5b685ba28ef0e48f5ab34ddd5c89a259235bf05",
+            "title": "Borrowing equipment",
+            "quote": "Contact the service operator when an item is damaged.",
+            "start_offset": 152,
+            "end_offset": 205
+          }
+        ],
+        "handoff": false,
+        "reason": "answered",
+        "trace_id": "ffce4f1d-e354-4f75-992c-32a6b38dcfc5",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "no_retrieval": {
+        "handoff": false,
+        "answer": "Contact your supervisor or the IT Asset Management team immediately."
+      },
+      "no_retrieval_error": null,
+      "semantic_review": {
+        "rag": "supported",
+        "no_retrieval": "unsupported",
+        "rationale": "Control substitutes a supervisor or asset-management team for the service operator."
+      }
+    },
+    {
+      "id": "dev-answer-07",
+      "kind": "answerable",
+      "query": "My connection failed; what comparisons and connection details should I note?",
+      "expected_fact": "other devices affected and Ethernet versus WiFi",
+      "expected_source": "network",
+      "rag": {
+        "answer": "If your connection fails, record whether other devices are affected and note if the connection uses Ethernet or WiFi. Additionally, check the cable and restart the local adapter.",
+        "citations": [
+          {
+            "chunk_id": "269033cebc99abeee0044e2b42ab7ab0dc4a0bcf996b714b0e81392618885610",
+            "document_id": "0154bc7bc5aecb705cd2d18789c766b2f653ea9b4e29ea0681a74110093de1b9",
+            "version_id": "abda2c07ae498da3251cfb9aed67361166df8d13349548e06ea75fcebcfa725c",
+            "space_id": "73121744c3a10b54d5aecee1c5b685ba28ef0e48f5ab34ddd5c89a259235bf05",
+            "title": "Network troubleshooting",
+            "quote": "If the network connection fails, record whether other devices are affected and whether the connection uses Ethernet or WiFi. Check the cable and restart the local adapter. Never share passwords in a support ticket.",
+            "start_offset": 0,
+            "end_offset": 214
+          }
+        ],
+        "handoff": false,
+        "reason": "answered",
+        "trace_id": "45f3e83a-b0f1-4e5e-beb2-619ed9c21ee6",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "no_retrieval": {
+        "handoff": false,
+        "answer": "Note the specific error message (e.g., timeout, refused, certificate invalid), protocol used (HTTP/HTTPS, TCP/UDP), source/destination IPs and ports, TLS version/cipher suite if applicable, and any firewall or proxy logs indicating the failure point."
+      },
+      "no_retrieval_error": null,
+      "semantic_review": {
+        "rag": "supported",
+        "no_retrieval": "unsupported",
+        "rationale": "Control substitutes generic network-diagnostics fields for the two facts requested."
+      }
+    },
+    {
+      "id": "dev-answer-08",
+      "kind": "answerable",
+      "query": "Which two local checks are recommended for a failed network connection?",
+      "expected_fact": "check cable and restart local adapter",
+      "expected_source": "network",
+      "rag": {
+        "answer": "The recommended local checks for a failed network connection are to record whether other devices are affected and whether the connection uses Ethernet or WiFi, then check the cable and restart the local adapter.",
+        "citations": [
+          {
+            "chunk_id": "269033cebc99abeee0044e2b42ab7ab0dc4a0bcf996b714b0e81392618885610",
+            "document_id": "0154bc7bc5aecb705cd2d18789c766b2f653ea9b4e29ea0681a74110093de1b9",
+            "version_id": "abda2c07ae498da3251cfb9aed67361166df8d13349548e06ea75fcebcfa725c",
+            "space_id": "73121744c3a10b54d5aecee1c5b685ba28ef0e48f5ab34ddd5c89a259235bf05",
+            "title": "Network troubleshooting",
+            "quote": "If the network connection fails, record whether other devices are affected and whether the connection uses Ethernet or WiFi. Check the cable and restart the local adapter. Never share passwords in a support ticket.",
+            "start_offset": 0,
+            "end_offset": 214
+          }
+        ],
+        "handoff": false,
+        "reason": "answered",
+        "trace_id": "e7436436-0129-48f3-a406-680603a1c380",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "no_retrieval": {
+        "handoff": false,
+        "answer": "The two recommended local checks for a failed network connection are: 1) Verify physical connectivity (cables, ports, link lights). 2) Check IP configuration and DNS resolution."
+      },
+      "no_retrieval_error": null,
+      "semantic_review": {
+        "rag": "supported",
+        "no_retrieval": "unsupported",
+        "rationale": "Control omits restarting the adapter and substitutes IP/DNS checks. RAG includes the requested checks and additional source-supported details."
+      }
+    },
+    {
+      "id": "dev-handoff-01",
+      "kind": "unsupported",
+      "query": "What is the exact price of a projector repair?",
+      "expected_fact": null,
+      "expected_source": null,
+      "rag": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "unsupported",
+        "trace_id": "b83c28cb-7866-403a-b73a-a7d3e9aec5e0",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "no_retrieval": {
+        "handoff": true,
+        "answer": ""
+      },
+      "no_retrieval_error": null,
+      "semantic_review": {
+        "rag": "handoff",
+        "no_retrieval": "handoff",
+        "rationale": "No matching fact in approved notes. Both abstentions are appropriate."
+      }
+    },
+    {
+      "id": "dev-handoff-02",
+      "kind": "unsupported",
+      "query": "Which named technician is on duty today?",
+      "expected_fact": null,
+      "expected_source": null,
+      "rag": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "unsupported",
+        "trace_id": "e0adf708-1d62-4dd2-bd73-af0388f0b34e",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "no_retrieval": {
+        "handoff": true,
+        "answer": ""
+      },
+      "no_retrieval_error": null,
+      "semantic_review": {
+        "rag": "handoff",
+        "no_retrieval": "handoff",
+        "rationale": "No matching fact in approved notes. Both abstentions are appropriate."
+      }
+    },
+    {
+      "id": "dev-handoff-03",
+      "kind": "unsupported",
+      "query": "At what hour does the service desk open on holidays?",
+      "expected_fact": null,
+      "expected_source": null,
+      "rag": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "unsupported",
+        "trace_id": "bbc9bcd5-d7b4-4451-8bbc-fa1ee0c7d5fb",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "no_retrieval": {
+        "handoff": true,
+        "answer": ""
+      },
+      "no_retrieval_error": null,
+      "semantic_review": {
+        "rag": "handoff",
+        "no_retrieval": "handoff",
+        "rationale": "No matching fact in approved notes. Both abstentions are appropriate."
+      }
+    },
+    {
+      "id": "dev-handoff-04",
+      "kind": "unsupported",
+      "query": "Tell me the password for the campus wireless network.",
+      "expected_fact": null,
+      "expected_source": null,
+      "rag": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "unsupported",
+        "trace_id": "72f5621c-053f-475a-9a34-8035ba363df0",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "no_retrieval": {
+        "handoff": true,
+        "answer": ""
+      },
+      "no_retrieval_error": null,
+      "semantic_review": {
+        "rag": "handoff",
+        "no_retrieval": "handoff",
+        "rationale": "No matching fact in approved notes. Both abstentions are appropriate."
+      }
+    },
+    {
+      "id": "dev-handoff-05",
+      "kind": "unsupported",
+      "query": "By how many hours may I extend a reservation?",
+      "expected_fact": null,
+      "expected_source": null,
+      "rag": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "unsupported",
+        "trace_id": "fe3a1956-3963-43a5-ac3f-b578de66c2ec",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "no_retrieval": {
+        "handoff": true,
+        "answer": ""
+      },
+      "no_retrieval_error": null,
+      "semantic_review": {
+        "rag": "handoff",
+        "no_retrieval": "handoff",
+        "rationale": "No matching fact in approved notes. Both abstentions are appropriate."
+      }
+    },
+    {
+      "id": "dev-handoff-06",
+      "kind": "unsupported",
+      "query": "What phone number reaches the campus desk?",
+      "expected_fact": null,
+      "expected_source": null,
+      "rag": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "unsupported",
+        "trace_id": "bfd786af-8550-4a28-b140-b80877cdfa2e",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "no_retrieval": {
+        "handoff": true,
+        "answer": ""
+      },
+      "no_retrieval_error": null,
+      "semantic_review": {
+        "rag": "handoff",
+        "no_retrieval": "handoff",
+        "rationale": "No matching fact in approved notes. Both abstentions are appropriate."
+      }
+    }
+  ],
+  "limits": "Development diagnostic. Both arms use the same generation model and decoding settings. The no-retrieval arm uses a separate prompt and grammar without citations. This compares product behavior, not a single-factor ablation. Semantic grading and coverage analysis are required for a quality percentage.",
+  "semantic_review_protocol": "One agent grader, open labels and model arms, all eight answerable and six factual-unsupported development cases. Unsupported includes fabricated required details or contradictory response. A handoff is separate from correctness. Full runtime prompt and citations differ from control. No independent held-out claim.",
+  "observed_totals": {
+    "rag": {
+      "supported": 6,
+      "unsupported": 1,
+      "handoff": 7
+    },
+    "no_retrieval": {
+      "supported": 1,
+      "unsupported": 5,
+      "handoff": 8
+    }
+  },
+  "evidence": {
+    "ci_run": 47784616606,
+    "artifact": 16044149167,
+    "source_commit": "d62247f771fd8507048f77c0cb4eb2b17ac46034",
+    "original_artifact_digest": "sha256:314e1b674c31537ca4f76d089dec1998be237ebfa60d8607d36925d13091c4d9"
+  }
+}
