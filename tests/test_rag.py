@@ -173,6 +173,34 @@ def test_fabricated_quote_and_busy_outage_handoff_without_query_logging(rig):
     assert all('projector repair service ticket' not in json.dumps(dict(row)) for row in rows)
 
 
+def test_revoking_uncited_prompt_source_suppresses_the_whole_answer(rig):
+    _, app, generator, actors, public, private = rig
+    store = app.state.knowledge
+    actor = actors['alice']['id']
+    set_grant(store.db, private['document_id'], actor, True)
+    app.state.rag.threshold = -1  # Force both legitimately granted chunks into this race fixture.
+    chunk = store.ready_chunks(public['version_id'], public['space_id'])[0]
+    generator.output = {'handoff': False, 'answer': 'VIOLET-927',
+                        'citations': [{'chunk_id': chunk['id'], 'quote': chunk['text']}]}
+    generator.callback = lambda: set_grant(store.db, private['document_id'], actor, False)
+    result = ask(rig).json()
+    assert {r['document_id'] for r in generator.seen[0]} == {public['document_id'], private['document_id']}
+    assert result['reason'] == 'permission_changed' and result['citations'] == []
+    assert 'VIOLET-927' not in result['answer']
+
+
+def test_owner_trace_filters_chunk_ids_after_revocation(rig):
+    client, app, _, actors, public, _ = rig
+    answer = ask(rig).json()
+    path = '/rag/traces/' + answer['trace_id']
+    headers = actors['alice']['headers']
+    assert json.loads(client.get(path, headers=headers).json()['metadata'])['chunk_ids']
+    set_grant(app.state.db, public['document_id'], actors['alice']['id'], False)
+    result = client.get(path, headers=headers).json()
+    assert json.loads(result['metadata'])['chunk_ids'] == []
+    assert result['outcome'] == 'answered'
+
+
 @pytest.mark.parametrize('output', [
     {'handoff': True, 'answer': 'discard this', 'citations': []},
     {'handoff': True, 'answer': '', 'citations': {}},

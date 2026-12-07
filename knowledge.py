@@ -99,15 +99,28 @@ class KnowledgeStore:
         # Exact replays return the same job; older replays do not roll back a newer target.
         return self.job(job_id)
 
-    def job(self, job_id):
+    def _jobs(self, predicate, params, order_limit=''):
         with self.db.connect() as conn:
-            row = self.db.run(conn, '''SELECT j.id,j.version_id,j.space_id,j.status,j.attempts,j.max_attempts,
+            rows = self.db.run(conn, '''SELECT j.id,j.version_id,j.space_id,j.status,j.attempts,j.max_attempts,
                 j.available_at,j.lease_until,j.last_error,v.document_id,s.model,s.digest,s.dimensions,
                 (SELECT count(*) FROM chunk_embeddings ce JOIN document_chunks dc ON dc.id=ce.chunk_id
                  WHERE dc.version_id=j.version_id AND ce.space_id=j.space_id) AS indexed_chunks
                 FROM index_jobs j JOIN document_versions v ON v.id=j.version_id
-                JOIN embedding_spaces s ON s.id=j.space_id WHERE j.id=?''', (job_id,)).fetchone()
-            return dict(row) if row else None
+                JOIN embedding_spaces s ON s.id=j.space_id WHERE ''' + predicate + order_limit, params).fetchall()
+            return [dict(row) for row in rows]
+
+    def job(self, job_id):
+        rows = self._jobs('j.id=?', (job_id,))
+        return rows[0] if rows else None
+
+    def permitted_jobs(self, identity_id, job_id=None):
+        predicate = '''EXISTS (SELECT 1 FROM document_grants g
+            JOIN document_permissions p ON p.document_id=g.document_id AND p.enabled=1
+            JOIN rag_identities i ON i.id=g.identity_id AND i.enabled=1 AND i.role IN ('operator','admin')
+            WHERE g.document_id=v.document_id AND g.identity_id=? AND g.enabled=1)'''
+        if job_id is not None:
+            return self._jobs(predicate + ' AND j.id=?', (identity_id, job_id))
+        return self._jobs(predicate, (identity_id,), ' ORDER BY j.created_at DESC,j.id LIMIT 50')
 
     def document(self, document_id):
         with self.db.connect() as conn:

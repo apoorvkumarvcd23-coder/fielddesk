@@ -140,6 +140,13 @@ class RagService:
                     by_id = {r['id']: r for r in rows}
                     seen = set()
                     with self.db.connect() as conn:
+                        # An uncited chunk can still influence the generated answer.
+                        authorized = {
+                            cid: self.permitted(conn, actor['id'], space_id, cid, lock=True)
+                            for cid in sorted(by_id)
+                        }
+                        if not all(authorized.values()):
+                            raise EmbeddingError('permission_changed')
                         for cite in proposed:
                             if not isinstance(cite, dict) or set(cite) != {'chunk_id', 'quote'}:
                                 raise EmbeddingError('invalid_citations')
@@ -147,9 +154,7 @@ class RagService:
                             if not isinstance(cid, str) or cid not in by_id or cid in seen:
                                 raise EmbeddingError('invalid_citations')
                             seen.add(cid)
-                            row = self.permitted(conn, actor['id'], space_id, cid, lock=True)
-                            if not row:
-                                raise EmbeddingError('permission_changed')
+                            row = authorized[cid]
                             if not isinstance(quote, str) or not 12 <= len(quote) <= 600 or quote not in row['text']:
                                 raise EmbeddingError('invalid_citations')
                             offset = row['start_offset'] + row['text'].index(quote)
@@ -240,7 +245,12 @@ def install_routes(app, knowledge, embedder=None, generator=None):
                                  (trace_id, actor['id'])).fetchone()
             if not row:
                 raise HTTPException(404, 'Unknown trace')
-            return dict(row)
+            result = dict(row)
+            metadata = json.loads(result['metadata'])
+            metadata['chunk_ids'] = [cid for cid in metadata.get('chunk_ids', ())
+                                     if service.permitted(conn, actor['id'], row['space_id'], cid)]
+            result['metadata'] = json.dumps(metadata)
+            return result
 
     # Import here avoids the application factory's request-model import cycle.
     from app import KnowledgeDocument
@@ -259,13 +269,10 @@ def install_routes(app, knowledge, embedder=None, generator=None):
 
     @router.get('/jobs/{job_id}')
     def job(job_id: str, actor=Depends(ingest_role)):
-        result = knowledge.job(job_id)
-        if result is None:
+        results = knowledge.permitted_jobs(actor['id'], job_id)
+        if not results:
             raise HTTPException(404, 'Unknown index job')
-        with service.db.connect() as conn:
-            if not permitted_document(service.db, conn, result['document_id'], actor['id']):
-                raise HTTPException(404, 'Unknown index job')
-        return result
+        return results[0]
 
     @router.get('/config')
     def config(actor=Depends(identity)):
@@ -288,22 +295,15 @@ def install_routes(app, knowledge, embedder=None, generator=None):
         with service.db.connect() as conn:
             rows = service.db.run(conn, '''SELECT d.id,d.source_key FROM knowledge_documents d
                 JOIN document_grants g ON g.document_id=d.id AND g.identity_id=? AND g.enabled=1
-                JOIN document_permissions p ON p.document_id=d.id AND p.enabled=1 ORDER BY d.created_at DESC,d.id LIMIT 50''', (actor['id'],)).fetchall()
+                JOIN document_permissions p ON p.document_id=d.id AND p.enabled=1
+                JOIN rag_identities i ON i.id=g.identity_id AND i.enabled=1 AND i.role IN ('operator','admin')
+                ORDER BY d.created_at DESC,d.id LIMIT 50''', (actor['id'],)).fetchall()
             return [dict(row) for row in rows]
 
     @router.get('/jobs')
     def jobs(actor=Depends(ingest_role)):
-        with service.db.connect() as conn:
-            rows = service.db.run(conn, '''SELECT j.id FROM index_jobs j JOIN document_versions v ON v.id=j.version_id
-                JOIN document_grants g ON g.document_id=v.document_id AND g.identity_id=? AND g.enabled=1
-                JOIN document_permissions p ON p.document_id=v.document_id AND p.enabled=1 ORDER BY j.created_at DESC,j.id LIMIT 50''', (actor['id'],)).fetchall()
-        return [knowledge.job(row['id']) for row in rows]
+        return knowledge.permitted_jobs(actor['id'])
 
     app.include_router(router)
     from reviews import install_review_routes
     install_review_routes(app, service, identity, ingest_role)
-
-
-def permitted_document(db, conn, document_id, actor_id):
-    return db.run(conn, '''SELECT g.document_id FROM document_grants g JOIN document_permissions p ON p.document_id=g.document_id
-        WHERE g.document_id=? AND g.identity_id=? AND g.enabled=1 AND p.enabled=1''', (document_id, actor_id)).fetchone()
