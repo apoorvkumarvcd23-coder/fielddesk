@@ -33,3 +33,33 @@ Reproduce with Ollama serving the three pinned models and Docker available:
 python evaluate_frozen.py --version 2 --postgres --split heldout --confirm-heldout --output primary.json
 python evaluate_frozen.py --version 2 --postgres --split heldout --confirm-heldout --fast-generation-model qwen3.5:4b --output cascade.json
 ```
+
+## Hosted CPU repetition
+
+[GitHub Actions run 48289075607](https://github.com/apoorvkumarvcd23-coder/fielddesk/actions/runs/48289075607)
+ran both arms sequentially on one Ubuntu 24.04 CPU worker with Ollama 0.40.16
+and disposable PostgreSQL/pgvector. Both arms used the same frozen v2 cases,
+embedding digest and 9B digest. The reports are archived here for reproduction:
+[9B only](cascade-primary-hosted-2026-12-09.json) and
+[4B with fallback](cascade-routed-hosted-2026-12-09.json).
+
+| Measure | 9B only | 4B → 9B |
+| --- | ---: | ---: |
+| Supported answers after reviewing all answerable cases | 9/12 | 12/12 |
+| Correct handoffs | 8/8 | 8/8 |
+| Operational errors, invalid citations, canary leaks | 0, 0, 0 | 0, 0, 0 |
+| Median chat time | 40.43 s | 39.19 s |
+| p95 chat time | 81.19 s | 111.63 s |
+| Observed prompt tokens | 8,047 | 11,824 |
+| Observed generated tokens | 1,159 | 1,613 |
+
+The 4B route completed ten of eighteen generation requests on its own, as
+in the laptop run. Eight requests used both models. Two policy cases used
+neither. The three primary-only false handoffs concerned fragile records,
+printer jam details and poster pickup. In the routed run their answers
+matched the predetermined facts and quotes. One open-label reviewer checked
+all answerable outputs from both arms. These measurements reuse an already
+evaluated fixed question set. The p95 is the nearest-rank statistic over
+the same twenty chat requests and includes both calls on fallback. On this
+host tail latency was higher and token counters increased with the cascade.
+Leave the cascade opt-in and measure it on the intended runtime.

@@ -106,3 +106,11 @@ readiness. The unchanged 16-case offline diagnostic is not a learned-model quali
 score. Current-commit CI separately verifies 85 PostgreSQL/pgvector tests and the
 actual model/browser/full app-process workflow. No new UI behavior or quality
 percentage is claimed.
+
+## Optional extractive model routing
+
+The [paired benchmark](GENERATION_CASCADE_BENCHMARK.md) preserves separate
+laptop and hosted CPU runs. Both used the real 4B/9B models and pgvector.
+Ten of eighteen generation requests completed with 4B alone in each run.
+The hosted cascade increased supported answers from 9/12 to 12/12 and
+retained all eight correct handoffs. Hosted p95 and recorded token use rose.
