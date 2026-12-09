@@ -90,12 +90,6 @@ jobs:
         run: python demo_indexing.py --backend ollama --postgres --output artifacts/actual-worker-restart.json
       - name: Actual Chromium workflow and full app-process stop restart
         run: python demo_workflow.py --postgres --artifacts artifacts/workflow
-      - name: Compare primary-only and extractive cascade with actual local models
-        if: contains(github.event.head_commit.message, '[compare-generation-cascade]')
-        run: |
-          docker exec fielddesk-ollama ollama pull qwen3.5:4b
-          python evaluate_frozen.py --version 2 --postgres --split heldout --confirm-heldout --output artifacts/cascade-baseline.json
-          python evaluate_frozen.py --version 2 --postgres --split heldout --confirm-heldout --fast-generation-model qwen3.5:4b --output artifacts/cascade-routed.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -105,8 +99,6 @@ jobs:
             artifacts/actual-worker-restart.json
             artifacts/retrieval-comparison.json
             artifacts/frozen-development.json
-            artifacts/cascade-baseline.json
-            artifacts/cascade-routed.json
             artifacts/frozen-heldout.json
             artifacts/paired-grounding.json
             artifacts/frozen-v2-denials.json

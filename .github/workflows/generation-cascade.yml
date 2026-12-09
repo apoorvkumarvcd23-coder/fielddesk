@@ -1,0 +1,39 @@
+name: Generation cascade benchmark
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  paired:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[compare-generation-cascade]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt
+      - name: Start isolated models
+        run: |
+          docker run --rm -d --name fielddesk-ollama -p 127.0.0.1:11434:11434 ollama/ollama:0.40.16
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 1
+          done
+          docker exec fielddesk-ollama ollama pull nomic-embed-text:v1.5
+          docker exec fielddesk-ollama ollama pull qwen3.5:9b
+          docker exec fielddesk-ollama ollama pull qwen3.5:4b
+      - name: Primary-only on frozen questions
+        run: python evaluate_frozen.py --version 2 --postgres --split heldout --confirm-heldout --output artifacts/cascade-baseline.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cascade-baseline
+          path: artifacts/cascade-baseline.json
+      - name: Extractive cascade on the same frozen questions
+        run: python evaluate_frozen.py --version 2 --postgres --split heldout --confirm-heldout --fast-generation-model qwen3.5:4b --output artifacts/cascade-routed.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cascade-routed
+          path: artifacts/cascade-routed.json
