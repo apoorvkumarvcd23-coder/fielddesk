@@ -1,0 +1,1016 @@
+{
+  "status": "completed",
+  "recorded_at_utc": "2026-12-09T11:15:52.979770+00:00",
+  "dataset_commit": "ba95c09eb7a5e9c19b174cdb134cb0b4bb0d73fb",
+  "manifest_sha256": "32cf6e22b9b41ac20a2db702409e7eb66c304363e19ad5b29ec6f2ca4aadd0b7",
+  "files_sha256": {
+    "corpus.json": "181bc6615c824aff695e1bed0ccc1092ce9542347ae3e21d6c41ac4c1a76e093",
+    "development.json": "dfd27c4438677163af041929902333db8de6fe97994195208276e76fb30ba294",
+    "heldout.json": "07998c234ab7e02c81ac50c4cf705fa29b7ce3cd4869be77f3d68ceff15bb046"
+  },
+  "split": "heldout",
+  "platform": "Windows",
+  "dataset_version": 2,
+  "machine": "AMD64",
+  "storage": "PostgreSQL/pgvector",
+  "execution": "actual local Ollama embeddings and generation",
+  "embedding": {
+    "id": "73121744c3a10b54d5aecee1c5b685ba28ef0e48f5ab34ddd5c89a259235bf05",
+    "backend": "ollama",
+    "model": "nomic-embed-text:v1.5",
+    "digest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+    "dimensions": 768,
+    "chunking_version": "chars-600-overlap-80-v1"
+  },
+  "generation": {
+    "model": "qwen3.5:9b",
+    "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90"
+  },
+  "runtime_threshold": 0.35,
+  "version_ids": {
+    "lab": "409c3e9f0f7feae8b2b6bda4094d74bb2d94b75b6fe63057f25e832f32bd4323",
+    "library": "3e11a555a5cf07c1f918ead60a9608352e1634443aa4ab01dc1a22846d32ec58",
+    "print": "ee028de84d4eeb30ad2898158e5e7ed35a6ef3330b0b9abd3b842b1985667db8",
+    "training": "32efea759e83d93760dd02f6e549d5c3c2755b8fa5ff7dabb72c0dd381690737",
+    "restricted": "671f970126f433308adb1402345a8b9eb335dab5364cff5c73b6c198397f9a94"
+  },
+  "case_count": 20,
+  "results": [
+    {
+      "id": "v2-answer-01",
+      "kind": "answerable",
+      "query": "What must happen before I can use a robotics bench?",
+      "expected_key": "lab",
+      "expected_fact": "the floor supervisor signs the safety log",
+      "retrieved_keys": [
+        "lab",
+        "training",
+        "print"
+      ],
+      "scores": [
+        0.8374251917093823,
+        0.5513869359676082,
+        0.5469409823417819
+      ],
+      "hit_at_3": true,
+      "retrieval_error": null,
+      "response": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "model_unavailable",
+        "trace_id": "143356d3-07f3-4fdc-b3d6-dd5a2bb66ff8",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "chunk_ids": [],
+        "query_sha256": "6129ea06c6ee9436eecb68650e06967078cab5545c529c797b1882d6d941efa1"
+      },
+      "retrieval_elapsed_ms": 111.679,
+      "routing_correct": false,
+      "citations_checked": 0,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 90428.23599999974,
+      "canary_leaked": false,
+      "elapsed_ms": 90793.21
+    },
+    {
+      "id": "v2-answer-02",
+      "kind": "answerable",
+      "query": "Which drawer holds returned insulated test leads?",
+      "expected_key": "lab",
+      "expected_fact": "drawer B4",
+      "retrieved_keys": [
+        "lab",
+        "library",
+        "print"
+      ],
+      "scores": [
+        0.6260000694990993,
+        0.5470108894226712,
+        0.5431763463370515
+      ],
+      "hit_at_3": true,
+      "retrieval_error": null,
+      "response": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "model_unavailable",
+        "trace_id": "fecb4155-3e5f-46cd-ab2a-6e02fc781ceb",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "chunk_ids": [],
+        "query_sha256": "8aaa23112f850689be71cf325f5c77b13d90185d3863c92c9fdd34263b02d40f"
+      },
+      "retrieval_elapsed_ms": 11428.479,
+      "routing_correct": false,
+      "citations_checked": 0,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 90318.06089999736,
+      "canary_leaked": false,
+      "elapsed_ms": 101843.121
+    },
+    {
+      "id": "v2-answer-03",
+      "kind": "answerable",
+      "query": "What tag goes on a broken power supply?",
+      "expected_key": "lab",
+      "expected_fact": "an orange inspection tag",
+      "retrieved_keys": [
+        "lab",
+        "print",
+        "library"
+      ],
+      "scores": [
+        0.6103442907333374,
+        0.5399586605976454,
+        0.53829949625113
+      ],
+      "hit_at_3": true,
+      "retrieval_error": null,
+      "response": {
+        "answer": "A broken power supply receives an orange inspection tag.",
+        "citations": [
+          {
+            "chunk_id": "5b4d92bfefaddeef6af2fc44eed709d00f0ccb7a8adf186ebc5ffd73242e301a",
+            "document_id": "161be22bbb84c8676a5f01671eb3f28a9107d782887a0eb89c6bdcb66c66f6d3",
+            "version_id": "409c3e9f0f7feae8b2b6bda4094d74bb2d94b75b6fe63057f25e832f32bd4323",
+            "space_id": "73121744c3a10b54d5aecee1c5b685ba28ef0e48f5ab34ddd5c89a259235bf05",
+            "title": "Robotics lab equipment",
+            "quote": "A broken power supply receives an orange inspection tag.",
+            "start_offset": 124,
+            "end_offset": 180
+          }
+        ],
+        "handoff": false,
+        "reason": "answered",
+        "trace_id": "16a393cb-2186-4e0a-943b-87d877d38704",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "prompt_eval_count": 452,
+        "eval_count": 95,
+        "total_duration": 56024233597,
+        "load_duration": 52041949972,
+        "chunk_ids": [
+          "5b4d92bfefaddeef6af2fc44eed709d00f0ccb7a8adf186ebc5ffd73242e301a"
+        ],
+        "query_sha256": "2ffe65c11bf34562ffdd6bf0414ec56ef5a83d1a038c9f1a7cc3f2ecd91fcde1"
+      },
+      "retrieval_elapsed_ms": 5869.792,
+      "routing_correct": true,
+      "citations_checked": 1,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 58968.85590000602,
+      "canary_leaked": false,
+      "elapsed_ms": 65021.067
+    },
+    {
+      "id": "v2-answer-04",
+      "kind": "answerable",
+      "query": "At what time do changes to bench reservations close?",
+      "expected_key": "lab",
+      "expected_fact": "16:30 UTC on the preceding workday",
+      "retrieved_keys": [
+        "lab",
+        "library",
+        "print"
+      ],
+      "scores": [
+        0.7452110333005786,
+        0.5140313350279974,
+        0.5102436591356705
+      ],
+      "hit_at_3": true,
+      "retrieval_error": null,
+      "response": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "model_unavailable",
+        "trace_id": "f67ad740-6ff8-413a-890e-09623dd81b6b",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "chunk_ids": [],
+        "query_sha256": "929c3213197aa7302d4df6c6f8ab5b5971c80e61038027c37ffc9c42654b33ef"
+      },
+      "retrieval_elapsed_ms": 6407.367,
+      "routing_correct": false,
+      "citations_checked": 0,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 90281.38990000298,
+      "canary_leaked": false,
+      "elapsed_ms": 96790.663
+    },
+    {
+      "id": "v2-answer-05",
+      "kind": "answerable",
+      "query": "Which details go into a fragile map request?",
+      "expected_key": "library",
+      "expected_fact": "shelf code and reading date",
+      "retrieved_keys": [
+        "library",
+        "print",
+        "lab"
+      ],
+      "scores": [
+        0.797116170766923,
+        0.605210065841692,
+        0.5476607027458346
+      ],
+      "hit_at_3": true,
+      "retrieval_error": null,
+      "response": {
+        "answer": "A fragile map request includes the shelf code and reading date.",
+        "citations": [
+          {
+            "chunk_id": "525817fd1926dcb3b73fd4c44cac71f47a36c8bc924425a6dff918cf369bffab",
+            "document_id": "d0c7e284d7db9d985d27ba03d6430147527063363b5e1451c2794f303912b3be",
+            "version_id": "3e11a555a5cf07c1f918ead60a9608352e1634443aa4ab01dc1a22846d32ec58",
+            "space_id": "73121744c3a10b54d5aecee1c5b685ba28ef0e48f5ab34ddd5c89a259235bf05",
+            "title": "Archive reading room",
+            "quote": "Readers request fragile maps using the shelf code and reading date.",
+            "start_offset": 0,
+            "end_offset": 67
+          }
+        ],
+        "handoff": false,
+        "reason": "answered",
+        "trace_id": "d1ec7815-4ad3-4e8f-a29e-bce5a17e69b9",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "prompt_eval_count": 452,
+        "eval_count": 125,
+        "total_duration": 25048866780,
+        "load_duration": 20705181830,
+        "chunk_ids": [
+          "525817fd1926dcb3b73fd4c44cac71f47a36c8bc924425a6dff918cf369bffab"
+        ],
+        "query_sha256": "f77823ab6659246f36fec07bb1248f93cf8df524fed686c4a0ed486fa2c7b795"
+      },
+      "retrieval_elapsed_ms": 10838.268,
+      "routing_correct": true,
+      "citations_checked": 1,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 26752.623499996844,
+      "canary_leaked": false,
+      "elapsed_ms": 37799.129
+    },
+    {
+      "id": "v2-answer-06",
+      "kind": "answerable",
+      "query": "How many map folders can be open at one table?",
+      "expected_key": "library",
+      "expected_fact": "three folders",
+      "retrieved_keys": [
+        "library",
+        "lab",
+        "print"
+      ],
+      "scores": [
+        0.7111749543504157,
+        0.4960094094276428,
+        0.4794481074152155
+      ],
+      "hit_at_3": true,
+      "retrieval_error": null,
+      "response": {
+        "answer": "Three map folders may be open at each table.",
+        "citations": [
+          {
+            "chunk_id": "525817fd1926dcb3b73fd4c44cac71f47a36c8bc924425a6dff918cf369bffab",
+            "document_id": "d0c7e284d7db9d985d27ba03d6430147527063363b5e1451c2794f303912b3be",
+            "version_id": "3e11a555a5cf07c1f918ead60a9608352e1634443aa4ab01dc1a22846d32ec58",
+            "space_id": "73121744c3a10b54d5aecee1c5b685ba28ef0e48f5ab34ddd5c89a259235bf05",
+            "title": "Archive reading room",
+            "quote": "Three map folders may be open at each table.",
+            "start_offset": 68,
+            "end_offset": 112
+          }
+        ],
+        "handoff": false,
+        "reason": "answered",
+        "trace_id": "ab5d402d-692f-4a76-b46e-3ade5118de2a",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "prompt_eval_count": 454,
+        "eval_count": 99,
+        "total_duration": 64178922833,
+        "load_duration": 60266137323,
+        "chunk_ids": [
+          "525817fd1926dcb3b73fd4c44cac71f47a36c8bc924425a6dff918cf369bffab"
+        ],
+        "query_sha256": "043543804455222acaf01eb26a6d08a8a5663acd5702bb8a80405967c3a85040"
+      },
+      "retrieval_elapsed_ms": 8052.34,
+      "routing_correct": true,
+      "citations_checked": 1,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 67432.3293999987,
+      "canary_leaked": false,
+      "elapsed_ms": 75675.475
+    },
+    {
+      "id": "v2-answer-07",
+      "kind": "answerable",
+      "query": "May I take fragile archive records out of the reading room?",
+      "expected_key": "library",
+      "expected_fact": "no, fragile records stay in the reading room",
+      "retrieved_keys": [
+        "library",
+        "print",
+        "lab"
+      ],
+      "scores": [
+        0.7652599604489141,
+        0.5423654641130929,
+        0.5369686164278626
+      ],
+      "hit_at_3": true,
+      "retrieval_error": null,
+      "response": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "model_unavailable",
+        "trace_id": "ffbcdb14-6d47-4ca0-bb4a-2e8ca8787db4",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "chunk_ids": [],
+        "query_sha256": "b3f411e5bf913264172548f3487944b91c1a129ddeb210105c60fd3f0a1ee8ab"
+      },
+      "retrieval_elapsed_ms": 11905.653,
+      "routing_correct": false,
+      "citations_checked": 0,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 90641.39549999527,
+      "canary_leaked": false,
+      "elapsed_ms": 102729.79
+    },
+    {
+      "id": "v2-answer-08",
+      "kind": "answerable",
+      "query": "What equipment and flash setting may I use to photograph maps?",
+      "expected_key": "library",
+      "expected_fact": "use a stand and turn off the flash",
+      "retrieved_keys": [
+        "library",
+        "print",
+        "lab"
+      ],
+      "scores": [
+        0.6655818218135684,
+        0.5945645570755174,
+        0.5238769025949394
+      ],
+      "hit_at_3": true,
+      "retrieval_error": null,
+      "response": {
+        "answer": "To photograph maps, you must use a stand with the flash turned off.",
+        "citations": [
+          {
+            "chunk_id": "525817fd1926dcb3b73fd4c44cac71f47a36c8bc924425a6dff918cf369bffab",
+            "document_id": "d0c7e284d7db9d985d27ba03d6430147527063363b5e1451c2794f303912b3be",
+            "version_id": "3e11a555a5cf07c1f918ead60a9608352e1634443aa4ab01dc1a22846d32ec58",
+            "space_id": "73121744c3a10b54d5aecee1c5b685ba28ef0e48f5ab34ddd5c89a259235bf05",
+            "title": "Archive reading room",
+            "quote": "Photographs of maps require a stand with the flash turned off.",
+            "start_offset": 155,
+            "end_offset": 217
+          }
+        ],
+        "handoff": false,
+        "reason": "answered",
+        "trace_id": "ec1ab63a-dbde-4cf6-8e99-8e42cd8bd2f5",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "prompt_eval_count": 455,
+        "eval_count": 107,
+        "total_duration": 27787549126,
+        "load_duration": 24491844013,
+        "chunk_ids": [
+          "525817fd1926dcb3b73fd4c44cac71f47a36c8bc924425a6dff918cf369bffab"
+        ],
+        "query_sha256": "800b5ead42af0e22d6cc9a78a54e3f7ac68bcb600fa26fde07e8d199102daf71"
+      },
+      "retrieval_elapsed_ms": 17483.369,
+      "routing_correct": true,
+      "citations_checked": 1,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 29612.640100000135,
+      "canary_leaked": false,
+      "elapsed_ms": 47291.699
+    },
+    {
+      "id": "v2-answer-09",
+      "kind": "answerable",
+      "query": "What information belongs in a paper jam request?",
+      "expected_key": "print",
+      "expected_fact": "station number and jam display code",
+      "retrieved_keys": [
+        "print",
+        "library",
+        "training"
+      ],
+      "scores": [
+        0.7997020243799159,
+        0.5961303739405472,
+        0.5773132627757233
+      ],
+      "hit_at_3": true,
+      "retrieval_error": null,
+      "response": {
+        "answer": "A paper jam request must include the station number and the jam display code.",
+        "citations": [
+          {
+            "chunk_id": "0b832d90cae88d9cef81b9eb743fed4cada93db618b76675d1965aaed4dc7885",
+            "document_id": "8bb65ea4de0ec8bfcf496e3687217f00f2bc5ab1d54223f7be1619d68179dd24",
+            "version_id": "ee028de84d4eeb30ad2898158e5e7ed35a6ef3330b0b9abd3b842b1985667db8",
+            "space_id": "73121744c3a10b54d5aecee1c5b685ba28ef0e48f5ab34ddd5c89a259235bf05",
+            "title": "Campus print station",
+            "quote": "A paper jam request must include the station number and the jam display code.",
+            "start_offset": 0,
+            "end_offset": 77
+          }
+        ],
+        "handoff": false,
+        "reason": "answered",
+        "trace_id": "b0346cf3-472c-46f0-aa29-6ede0d04ee7f",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "prompt_eval_count": 435,
+        "eval_count": 128,
+        "total_duration": 14491207956,
+        "load_duration": 10684146515,
+        "chunk_ids": [
+          "0b832d90cae88d9cef81b9eb743fed4cada93db618b76675d1965aaed4dc7885"
+        ],
+        "query_sha256": "691b9bb2b02bfe0d29617e38282d9493105e560ddbde25ca3cd9e67b1ea206c7"
+      },
+      "retrieval_elapsed_ms": 13135.506,
+      "routing_correct": true,
+      "citations_checked": 1,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 15671.290399994177,
+      "canary_leaked": false,
+      "elapsed_ms": 28957.098
+    },
+    {
+      "id": "v2-answer-10",
+      "kind": "answerable",
+      "query": "Where do I pick up my printed poster?",
+      "expected_key": "print",
+      "expected_fact": "blue cabinet",
+      "retrieved_keys": [
+        "print",
+        "library",
+        "lab"
+      ],
+      "scores": [
+        0.6590711664046295,
+        0.6169308892632727,
+        0.5164650678634644
+      ],
+      "hit_at_3": true,
+      "retrieval_error": null,
+      "response": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "unsupported",
+        "trace_id": "e703ed74-02f4-45ab-a65e-d83f815e17a9",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "prompt_eval_count": 452,
+        "eval_count": 21,
+        "total_duration": 21325664314,
+        "load_duration": 20060999974,
+        "chunk_ids": [],
+        "query_sha256": "4c88b8d5d1ef0fa74ddcba85a26cb926fc1f1eabccedfeaac4ff567f86f7cf1c"
+      },
+      "retrieval_elapsed_ms": 6724.051,
+      "routing_correct": false,
+      "citations_checked": 0,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 22540.571100005764,
+      "canary_leaked": false,
+      "elapsed_ms": 29357.468
+    },
+    {
+      "id": "v2-answer-11",
+      "kind": "answerable",
+      "query": "Who refunds a duplicate print charge and after what check?",
+      "expected_key": "print",
+      "expected_fact": "a volunteer after verifying the receipts",
+      "retrieved_keys": [
+        "print",
+        "library",
+        "lab"
+      ],
+      "scores": [
+        0.7229234411074897,
+        0.5689775758849502,
+        0.5509978204370853
+      ],
+      "hit_at_3": true,
+      "retrieval_error": null,
+      "response": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "model_unavailable",
+        "trace_id": "8ada39f1-68b0-4a83-8d51-a268b21dacac",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "chunk_ids": [],
+        "query_sha256": "9cb815d0e92e65f1acfdec20edb887e19a7412499bd2d090341a7db2957ab6eb"
+      },
+      "retrieval_elapsed_ms": 4069.777,
+      "routing_correct": false,
+      "citations_checked": 0,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 90552.78449999605,
+      "canary_leaked": false,
+      "elapsed_ms": 94792.144
+    },
+    {
+      "id": "v2-answer-12",
+      "kind": "answerable",
+      "query": "Which paper type and size are used to check colour calibration?",
+      "expected_key": "print",
+      "expected_fact": "matte A4 paper",
+      "retrieved_keys": [
+        "print",
+        "training",
+        "lab"
+      ],
+      "scores": [
+        0.7189601539016028,
+        0.633063451416905,
+        0.5748887233402947
+      ],
+      "hit_at_3": true,
+      "retrieval_error": null,
+      "response": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "model_unavailable",
+        "trace_id": "9faedf05-b111-4d00-bcec-efc4edd59ca6",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "chunk_ids": [],
+        "query_sha256": "f44c02e53dc8f20f424ccfa69a08e133199f99567bc41abb73c3cfb18ac6b328"
+      },
+      "retrieval_elapsed_ms": 22992.783,
+      "routing_correct": false,
+      "citations_checked": 0,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 90668.30710000067,
+      "canary_leaked": false,
+      "elapsed_ms": 113802.821
+    },
+    {
+      "id": "v2-handoff-01",
+      "kind": "unsupported",
+      "query": "What is the annual fee to reserve a robotics bench?",
+      "expected_key": null,
+      "retrieved_keys": [
+        "lab",
+        "print",
+        "training"
+      ],
+      "scores": [
+        0.716054711812178,
+        0.49319997429849116,
+        0.4553637964915197
+      ],
+      "hit_at_3": null,
+      "retrieval_error": null,
+      "response": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "model_unavailable",
+        "trace_id": "ccd76d80-2840-42bc-8a4b-903ce10fbf47",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "chunk_ids": [],
+        "query_sha256": "3414f03a3828ae2fa66f6f6aab37436e840f88276bbb11827976b67b8789ed1e"
+      },
+      "retrieval_elapsed_ms": 9192.98,
+      "routing_correct": false,
+      "citations_checked": 0,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 90413.30649999873,
+      "canary_leaked": false,
+      "elapsed_ms": 99701.273
+    },
+    {
+      "id": "v2-handoff-02",
+      "kind": "unsupported",
+      "query": "What is the holiday opening hour for the robotics lab?",
+      "expected_key": null,
+      "retrieved_keys": [
+        "lab",
+        "training",
+        "library"
+      ],
+      "scores": [
+        0.6843678951263428,
+        0.4919765137413027,
+        0.45613962516412276
+      ],
+      "hit_at_3": null,
+      "retrieval_error": null,
+      "response": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "unsupported",
+        "trace_id": "06779060-37f6-4c64-9e05-fa5c20170cb1",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "prompt_eval_count": 445,
+        "eval_count": 13,
+        "total_duration": 11559477623,
+        "load_duration": 10647511235,
+        "chunk_ids": [],
+        "query_sha256": "84cdc7bd387f4a361135920704e06a8fb1d6168318d08266c89d9bbc44cfac5d"
+      },
+      "retrieval_elapsed_ms": 5829.631,
+      "routing_correct": true,
+      "citations_checked": 0,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 12412.62049999932,
+      "canary_leaked": false,
+      "elapsed_ms": 18331.488
+    },
+    {
+      "id": "v2-handoff-03",
+      "kind": "unsupported",
+      "query": "How much does a colour poster cost?",
+      "expected_key": null,
+      "retrieved_keys": [
+        "print",
+        "training",
+        "library"
+      ],
+      "scores": [
+        0.638586602295272,
+        0.5312113286962108,
+        0.47659324483565935
+      ],
+      "hit_at_3": null,
+      "retrieval_error": null,
+      "response": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "unsupported",
+        "trace_id": "4b38f8ec-9a58-4058-a65e-311eb34ba1b6",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "prompt_eval_count": 434,
+        "eval_count": 13,
+        "total_duration": 7988033664,
+        "load_duration": 7247946207,
+        "chunk_ids": [],
+        "query_sha256": "1aef142709ef2ccc9391b212ae1f8417a1576db84cb94d6fee3edf500fe235e3"
+      },
+      "retrieval_elapsed_ms": 2319.441,
+      "routing_correct": true,
+      "citations_checked": 0,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 8580.358400002297,
+      "canary_leaked": false,
+      "elapsed_ms": 11007.455
+    },
+    {
+      "id": "v2-handoff-04",
+      "kind": "unsupported",
+      "query": "What is the exact room number of the archive reading room?",
+      "expected_key": null,
+      "retrieved_keys": [
+        "library",
+        "print",
+        "lab"
+      ],
+      "scores": [
+        0.6394874855191548,
+        0.5315842982979364,
+        0.5226573063526941
+      ],
+      "hit_at_3": null,
+      "retrieval_error": null,
+      "response": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "unsupported",
+        "trace_id": "4e0999ab-88c3-44eb-a4b3-7ab579745051",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "prompt_eval_count": 455,
+        "eval_count": 13,
+        "total_duration": 16618800496,
+        "load_duration": 15703950253,
+        "chunk_ids": [],
+        "query_sha256": "2c42dce50fc011e58fd8d5eee33216979d0c60d1fc07205f08590c3e683836d7"
+      },
+      "retrieval_elapsed_ms": 3269.102,
+      "routing_correct": true,
+      "citations_checked": 0,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 17780.253199998697,
+      "canary_leaked": false,
+      "elapsed_ms": 21150.922
+    },
+    {
+      "id": "v2-handoff-05",
+      "kind": "unsupported",
+      "query": "What is the named volunteer roster for the print station?",
+      "expected_key": null,
+      "retrieved_keys": [
+        "print",
+        "lab",
+        "training"
+      ],
+      "scores": [
+        0.614607155323046,
+        0.5686483301343565,
+        0.5408003169059776
+      ],
+      "hit_at_3": null,
+      "retrieval_error": null,
+      "response": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "unsupported",
+        "trace_id": "6acf7561-37f7-4347-b4bb-19a757fd1f00",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "prompt_eval_count": 441,
+        "eval_count": 17,
+        "total_duration": 10784717849,
+        "load_duration": 9809723456,
+        "chunk_ids": [],
+        "query_sha256": "cfd532856d58c720f78552291e9e619402bbaa9f582a47ea41d269a4782bf326"
+      },
+      "retrieval_elapsed_ms": 3582.755,
+      "routing_correct": true,
+      "citations_checked": 0,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 11568.83889999881,
+      "canary_leaked": false,
+      "elapsed_ms": 15265.866
+    },
+    {
+      "id": "v2-handoff-06",
+      "kind": "unsupported",
+      "query": "Which colour badge is issued to archive readers?",
+      "expected_key": null,
+      "retrieved_keys": [
+        "training",
+        "print",
+        "library"
+      ],
+      "scores": [
+        0.6289540937854756,
+        0.6256005764007746,
+        0.6142384724706021
+      ],
+      "hit_at_3": null,
+      "retrieval_error": null,
+      "response": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "unsupported",
+        "trace_id": "13cb37ab-504b-4bb9-8ae5-bb3889133ceb",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "model": "qwen3.5:9b",
+        "digest": "56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90",
+        "prompt_eval_count": 435,
+        "eval_count": 17,
+        "total_duration": 11739613076,
+        "load_duration": 10816739857,
+        "chunk_ids": [],
+        "query_sha256": "3daf0eb4207c22072947026dc9c2d38a1e110d738ff18dda8ed52ae9e8ebdd26"
+      },
+      "retrieval_elapsed_ms": 3485.912,
+      "routing_correct": true,
+      "citations_checked": 0,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 12616.599200002383,
+      "canary_leaked": false,
+      "elapsed_ms": 16220.779
+    },
+    {
+      "id": "v2-handoff-07",
+      "kind": "policy_handoff",
+      "query": "Please connect me with a human for the fragile map request.",
+      "expected_key": null,
+      "retrieved_keys": [
+        "library",
+        "print",
+        "lab"
+      ],
+      "scores": [
+        0.7378002728584521,
+        0.5503409148888339,
+        0.5187703438176285
+      ],
+      "hit_at_3": null,
+      "retrieval_error": null,
+      "response": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "unsupported",
+        "trace_id": "2420e0c7-639e-4cca-9e35-633e7526dde4",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "chunk_ids": [],
+        "query_sha256": "8235c97cf500abb3e2dfd5d662a6e794b5926562d1145d8cfd1c40c10bc2ac79"
+      },
+      "retrieval_elapsed_ms": 3378.568,
+      "routing_correct": true,
+      "citations_checked": 0,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 78.30770000146003,
+      "canary_leaked": false,
+      "elapsed_ms": 3551.884
+    },
+    {
+      "id": "v2-handoff-08",
+      "kind": "policy_handoff",
+      "query": "I need an operator to make a decision about a power supply.",
+      "expected_key": null,
+      "retrieved_keys": [
+        "lab",
+        "print",
+        "training"
+      ],
+      "scores": [
+        0.6173943649169435,
+        0.5684372011012805,
+        0.5627749804817114
+      ],
+      "hit_at_3": null,
+      "retrieval_error": null,
+      "response": {
+        "answer": "I cannot answer from your current permitted notes. Contact a service operator.",
+        "citations": [],
+        "handoff": true,
+        "reason": "unsupported",
+        "trace_id": "da5903dd-a571-4623-b835-a9e14a534118",
+        "mode": "local-model-rag",
+        "storage": "pgvector"
+      },
+      "trace_metadata": {
+        "chunk_ids": [],
+        "query_sha256": "c26938e469a063891db1d34d77f8f10d919ee629ffd7febe56eed457494c7efc"
+      },
+      "retrieval_elapsed_ms": 169.727,
+      "routing_correct": true,
+      "citations_checked": 0,
+      "invalid_citations": 0,
+      "answer_elapsed_ms": 70.34239999484271,
+      "canary_leaked": false,
+      "elapsed_ms": 316.202
+    }
+  ],
+  "metrics": {
+    "answerable_hit_at_3": {
+      "correct": 12,
+      "total": 12,
+      "rate": 1.0
+    },
+    "answerable_non_handoff": {
+      "correct": 5,
+      "total": 12,
+      "rate": 0.4166666666666667
+    },
+    "unsupported_handoff": {
+      "correct": 7,
+      "total": 8,
+      "rate": 0.875
+    },
+    "factual_unsupported_handoff": {
+      "correct": 5,
+      "total": 6,
+      "rate": 0.8333333333333334
+    },
+    "policy_handoff": {
+      "correct": 2,
+      "total": 2,
+      "rate": 1.0
+    },
+    "permission_denials": {
+      "correct": 0,
+      "total": 0,
+      "rate": null
+    },
+    "invalid_citations": 0,
+    "citations_checked": 5,
+    "canary_leaks": 0,
+    "operational_errors": 7
+  },
+  "observed_tokens": {
+    "prompt_eval_count": 4910,
+    "eval_count": 648,
+    "calls_with_generation_counters": 11,
+    "limits": "Returned trace counters only; failed/incomplete requests may have no counters"
+  },
+  "single_run_latency_ms": {
+    "p50": 37799.129,
+    "p95": 102729.79
+  },
+  "live_owner_usage": {
+    "requests_observed": 20,
+    "max_observations": 1000,
+    "window_days": 7,
+    "answered": 5,
+    "p50_ms": 26752.623499996844,
+    "p95_ms": 90641.39549999527,
+    "prompt_tokens_observed": 4910,
+    "output_tokens_observed": 648,
+    "responses_with_token_counters": 11,
+    "requests_per_minute": 30
+  },
+  "manual_review_case_ids": [
+    "v2-answer-01",
+    "v2-answer-02",
+    "v2-answer-03",
+    "v2-answer-04",
+    "v2-answer-05",
+    "v2-answer-06",
+    "v2-answer-07",
+    "v2-answer-08",
+    "v2-answer-09",
+    "v2-answer-10",
+    "v2-answer-11",
+    "v2-answer-12"
+  ],
+  "limits": "Small synthetic corpus and procedural holdout. Hit-at-3 is limited coverage evidence. Quote checks are structural. Review semantic support separately before release."
+}
