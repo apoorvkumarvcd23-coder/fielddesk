@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 from app import create_app
 from demo_indexing import disposable_postgres
 from embeddings import EmbeddingError, OllamaEmbedder
-from generation import OllamaGenerator
+from generation import CascadingGenerator, OllamaGenerator
 from knowledge import run_once
 from rag import RagService, add_identity, set_grant
 
@@ -187,6 +187,7 @@ def main():
     parser.add_argument('--version',type=int,choices=sorted(DATASETS),default=1)
     parser.add_argument('--confirm-heldout',action='store_true')
     parser.add_argument('--retrieval-only',action='store_true')
+    parser.add_argument('--fast-generation-model')
     parser.add_argument('--postgres',action='store_true')
     parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args()
@@ -194,6 +195,11 @@ def main():
     manifest,_,_=load_dataset(version=args.version);pins=manifest['protocol']
     embedder=OllamaEmbedder(pins['embedding_model'],expected_digest=pins['embedding_digest'],expected_dimensions=pins['embedding_dimensions'])
     generator=None if args.retrieval_only else OllamaGenerator(pins['generation_model'])
+    if args.fast_generation_model:
+        if not generator or args.fast_generation_model == generator.model:
+            parser.error('Fast routing requires a distinct primary and fast generation model')
+        generator=CascadingGenerator(OllamaGenerator(args.fast_generation_model, extractive=True),
+                                      generator)
     report=evaluate(embedder,generator,args.split,args.postgres,version=args.version)
     report['execution']='actual local Ollama embeddings only; generation not run' if args.retrieval_only else 'actual local Ollama embeddings and generation'
     args.output.parent.mkdir(parents=True,exist_ok=True);args.output.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')

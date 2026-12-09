@@ -32,6 +32,19 @@ the repair note and Bob the restricted fictional marker note. Grants are explici
 operator/admin roles do not implicitly grant retrieval access. Existing knowledge
 documents have no RAG read grants after migration until an admin grants them.
 
+For optional extractive routing, install a smaller model and set
+`FIELDDESK_FAST_GENERATION_MODEL=qwen3.5:4b`. The service accepts a fast
+response only when the complete answer appears in a valid exact quote.
+Abstentions, invalid quotes, paraphrases and fast-model errors go to the
+configured primary model. Both routes receive permission-filtered evidence and
+pass the final permission and version checks. Trace token counters include
+both returned calls on a fallback.
+
+Compare with a primary-only run using the same frozen cases and database
+backend. Add `--fast-generation-model qwen3.5:4b` to only one invocation of
+`evaluate_frozen.py`. Compare chat timings separately from permission-only
+requests and review factual support in each answer.
+
 In another terminal, set `FIELDDESK_RAG=ollama` and run `python run.py`.
 PowerShell: `$env:FIELDDESK_RAG = 'ollama'`. Model setup failure keeps the API alive
 with safe RAG handoffs; fix model availability and restart. A runtime outage is

@@ -66,7 +66,8 @@ def citation_schema(evidence):
 
 class OllamaGenerator(OllamaEmbedder):
     # Reuse the loopback-only, bounded JSON transport, not the embedding probe.
-    def __init__(self, model='qwen3.5:9b', base_url='http://127.0.0.1:11434', timeout=90):
+    def __init__(self, model='qwen3.5:9b', base_url='http://127.0.0.1:11434', timeout=90,
+                 *, extractive=False):
         from urllib.parse import urlparse
         parsed = urlparse(base_url)
         if parsed.scheme != 'http' or parsed.hostname not in {'localhost', '127.0.0.1', '::1'} or parsed.username or parsed.password:
@@ -74,6 +75,7 @@ class OllamaGenerator(OllamaEmbedder):
         self.base_url, self.model, self.timeout = base_url.rstrip('/'), model, timeout
         self.digest = self._digest()
         self.lock = threading.BoundedSemaphore(1)
+        self.extractive = extractive
 
     def generate(self, question, evidence):
         if not self.lock.acquire(blocking=False):
@@ -87,6 +89,9 @@ class OllamaGenerator(OllamaEmbedder):
                 'not answer the question, set handoff=true, answer="", citations=[]. Otherwise '
                 'write a concise answer and cite 1-3 supplied chunk_id values, each with an exact '
                 'contiguous quote of at least 12 characters copied from its text. '
+                + ('Copy the complete answer as an exact span from a cited quote. '
+                   if self.extractive else '')
+                +
                 'Do not call tools, approve tickets or reveal credentials. Return only the required JSON.\n'
                 + json.dumps({'question': question, 'evidence': [
                     {'chunk_id': r['id'], 'text': r['text']} for r in evidence
@@ -116,3 +121,55 @@ class OllamaGenerator(OllamaEmbedder):
             return output, {'model': self.model, 'digest': self.digest, **counters}
         finally:
             self.lock.release()
+
+
+class CascadingGenerator:
+    """Try a smaller model and accept only valid extractive answers from it."""
+
+    def __init__(self, fast, primary):
+        self.fast, self.primary = fast, primary
+        self.model, self.digest = primary.model, primary.digest
+
+    def generate(self, question, evidence):
+        fast_metadata = {}
+        try:
+            result, fast_metadata = self.fast.generate(question, evidence)
+        except EmbeddingError as exc:
+            fast_outcome = str(exc)
+        else:
+            if self._extractive(result, evidence):
+                return result, {**fast_metadata, 'generation_route': 'fast'}
+            fast_outcome = 'non_extractive_or_invalid'
+
+        result, metadata = self.primary.generate(question, evidence)
+        totals = {
+            key: fast_metadata.get(key, 0) + metadata.get(key, 0)
+            for key in ('prompt_eval_count', 'eval_count', 'load_duration', 'total_duration')
+            if key in fast_metadata or key in metadata
+        }
+        return result, {**metadata, **totals, 'generation_route': 'fallback',
+                        'fast_model': self.fast.model, 'fast_digest': self.fast.digest,
+                        'fast_outcome': fast_outcome}
+
+    @staticmethod
+    def _extractive(result, evidence):
+        if (not isinstance(result, dict) or set(result) != {'handoff', 'answer', 'citations'}
+                or result['handoff'] is not False):
+            return False
+        answer, citations = result['answer'], result['citations']
+        if (not isinstance(answer, str) or not 12 <= len(answer.strip()) <= 600
+                or not isinstance(citations, list) or not 1 <= len(citations) <= 3):
+            return False
+        sources = {row['id']: row['text'] for row in evidence}
+        seen, grounded = set(), False
+        for citation in citations:
+            if not isinstance(citation, dict) or set(citation) != {'chunk_id', 'quote'}:
+                return False
+            cid, quote = citation['chunk_id'], citation['quote']
+            if (not isinstance(cid, str) or cid not in sources or cid in seen
+                    or not isinstance(quote, str) or not 12 <= len(quote) <= 600
+                    or quote not in sources[cid]):
+                return False
+            seen.add(cid)
+            grounded |= answer.strip() in quote
+        return grounded
