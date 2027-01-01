@@ -126,11 +126,16 @@ class OllamaGenerator(OllamaEmbedder):
 class CascadingGenerator:
     """Try a smaller model and accept only valid extractive answers from it."""
 
-    def __init__(self, fast, primary):
+    def __init__(self, fast, primary, *, bypass_complex=False):
+        self.bypass_complex = bypass_complex
         self.fast, self.primary = fast, primary
         self.model, self.digest = primary.model, primary.digest
 
     def generate(self, question, evidence):
+        if self.bypass_complex and (len(question.split()) > 24 or
+                re.search(r'\b(and|compare|contrast|unless|except)\b',question,re.I)):
+            result, metadata = self.primary.generate(question, evidence)
+            return result, {**metadata, 'generation_route': 'direct_primary'}
         fast_metadata = {}
         try:
             result, fast_metadata = self.fast.generate(question, evidence)

@@ -8,6 +8,7 @@ from embeddings import EmbeddingError, HashEmbedder, OllamaEmbedder
 from knowledge import KnowledgeStore, run_once
 from settings import load_env
 from storage import Database
+from batch_index import run_batch
 
 
 def main():
@@ -18,6 +19,7 @@ def main():
     parser.add_argument('--lease-seconds', type=int, default=300, metavar='SECONDS',
                         help='Renewable 1–3600 second lease; each individual embedding batch must fit')
     parser.add_argument('--no-env', action='store_true', help='Use explicit process environment, ignoring local .env')
+    parser.add_argument('--batch-jobs', type=int, default=1, choices=range(1, 33))
     args = parser.parse_args()
     if not 1 <= args.lease_seconds <= 3600:
         parser.error('--lease-seconds must be 1–3600')
@@ -38,12 +40,16 @@ def main():
         return 0
     try:
         while True:
-            result = run_once(store, adapter, lease_seconds=args.lease_seconds)
-            if result:
-                print(json.dumps(result), flush=True)
+            if args.batch_jobs == 1:
+                result = run_once(store, adapter, lease_seconds=args.lease_seconds)
+                results = [result] if result else []
+            else:
+                results = run_batch(store, adapter, args.lease_seconds, args.batch_jobs)
+            for item in results:
+                print(json.dumps(item), flush=True)
             if args.command == 'once':
-                return 0 if not result or result['outcome'] == 'ready' else 1
-            if not result:
+                return int(any(r['outcome'] != 'ready' for r in results))
+            if not results:
                 time.sleep(1)
     except KeyboardInterrupt:
         return 0  # Interrupted jobs remain leased and are reclaimed after expiry.

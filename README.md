@@ -1,5 +1,7 @@
 # FieldDesk
 
+[Retrieval evaluation on 648 FiQA queries, permission tests and model routing](docs/BENCHMARKS.md)
+
 **Local v1 evidence:** [runbook, held-out results and claim ledger](docs/LOCAL_RELEASE.md).
 
 **4 December: frozen 24 development/16 held-out evaluation.** The versioned

@@ -1,5 +1,7 @@
 """Identity-bound retrieval with database permission filters and citation rechecks."""
 import hashlib
+from collections import Counter
+import os
 from dataclasses import asdict
 import json
 import math
@@ -58,8 +60,44 @@ def set_grant(db, document_id, identity_id, enabled):
                (document_id, identity_id, int(enabled)))
 
 
+def rerank_bm25(rows, question):
+    """Rank only authorised, threshold-qualified chunks. Preserve cosine for tracing."""
+    if len(rows) < 2:
+        return rows
+    def tokens(text):
+        return re.findall(r'\w+(?:-\w+)*', text.casefold())
+    terms = sorted(set(tokens(question)))
+    docs = [Counter(tokens(r['title'] + ' ' + r['text'])) for r in rows]
+    n = len(rows)
+    avg = sum(d.total() for d in docs) / n or 1
+    df = Counter(t for d in docs for t in d)
+    def score(index):
+        doc = docs[index]
+        k = 1.2 * (0.25 + 0.75 * doc.total() / avg)
+        return sum(math.log((n + 1) / (df[t] + 0.5)) * 2.2 * doc[t] / (doc[t] + k)
+                   for t in terms if t in doc)
+    # Stable sort retains vector rank on ties.
+    return [rows[i] for i in sorted(range(n), key=score, reverse=True)]
+
+
+def fuse(vector, lexical, limit=3, k=60):
+    """Reciprocal rank fusion. Only accept lists from the same permission scope."""
+    totals, lookup = Counter(), {}
+    for stream in (vector, lexical):
+        seen = set()
+        for rank, row in enumerate(stream, 1):
+            key = row['id']
+            if key not in seen:
+                totals[key] += 1 / (rank+k)
+                lookup.setdefault(key, row)
+                seen.add(key)
+    return [dict(lookup[key], fusion_score=score) for key,score in totals.most_common(limit)]
+
+
 class RagService:
-    def __init__(self, db, embedder=None, generator=None, threshold=0.35):
+    def __init__(self, db, embedder=None, generator=None, threshold=0.35, *, hybrid=False, fusion=False):
+        self.fusion = fusion
+        self.hybrid = hybrid
         self.db, self.embedder, self.generator, self.threshold = db, embedder, generator, threshold
 
     def authenticate(self, authorization):
@@ -91,9 +129,21 @@ class RagService:
             if not registered or any(registered[key] != value for key, value in asdict(space).items()):
                 raise EmbeddingError('invalid_embedding')
             params = (actor, space.id)
+            limit = 32 if self.hybrid or self.fusion else 3
+            lexical = []
             if self.db.postgres:
+                if self.fusion:
+                    # Use only safely tokenised terms. The same grant joins apply to both arms.
+                    terms = list(dict.fromkeys(re.findall(r'[a-z0-9]+',question.lower())))[:24]
+                    if terms:
+                        lex = "to_tsvector('simple',v.title||' '||c.text)"
+                        lexical = [dict(r) for r in self.db.run(conn,f"""
+                          WITH query AS (SELECT to_tsquery('simple',?) q)
+                          SELECT {FIELDS},NULL AS score,ts_rank({lex},(SELECT q FROM query)) AS lexical_score
+                          {EVIDENCE_SQL} AND {lex} @@ (SELECT q FROM query)
+                          ORDER BY lexical_score DESC,c.id LIMIT 32""",(' | '.join(terms),*params)).fetchall()]
                 rows = self.db.run(conn, f'''SELECT {FIELDS},1-(e.embedding <=> ?::vector) AS score
-                    {EVIDENCE_SQL} ORDER BY e.embedding <=> ?::vector,c.id LIMIT 3''',
+                    {EVIDENCE_SQL} ORDER BY e.embedding <=> ?::vector,c.id LIMIT {limit}''',
                     (json.dumps(vector), *params, json.dumps(vector))).fetchall()
                 rows = [dict(row) for row in rows]
             else:
@@ -105,8 +155,16 @@ class RagService:
                     divisor = norm * math.sqrt(sum(v*v for v in stored))
                     row['score'] = sum(a*b for a,b in zip(vector, stored)) / divisor if divisor else 0
                 rows.sort(key=lambda r: (-r['score'], r['id']))
-                rows = rows[:3]
-        return [r for r in rows if r['score'] is not None and r['score'] >= self.threshold]
+                if self.fusion:
+                    words = set(re.findall(r'\w+',question.casefold()))
+                    found = [r for r in rows if words.intersection(
+                        re.findall(r'\w+', (r['title']+' '+r['text']).casefold()))]
+                    lexical = rerank_bm25(found,question)[:32]
+                rows = rows[:limit]
+        eligible = [r for r in rows if r['score'] is not None and r['score'] >= self.threshold]
+        if self.fusion:
+            return fuse(eligible, lexical)
+        return rerank_bm25(eligible, question)[:3] if self.hybrid else eligible
 
     def reserve_request(self, actor_id, now):
         minute = int(now) // 60 * 60
@@ -243,7 +301,9 @@ class RagService:
 
 
 def install_routes(app, knowledge, embedder=None, generator=None):
-    service = RagService(app.state.db, embedder, generator)
+    service = RagService(app.state.db, embedder, generator,
+                         hybrid=os.getenv("FIELDDESK_BM25") == "1",
+                         fusion=os.getenv("FIELDDESK_FUSION") == "1")
     app.state.rag = service
     if embedder:
         knowledge.register_space(embedder.space)

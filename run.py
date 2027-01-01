@@ -17,7 +17,8 @@ if os.getenv('FIELDDESK_RAG') == 'ollama':
     fast_model = os.getenv('FIELDDESK_FAST_GENERATION_MODEL')
     if generator and fast_model and fast_model != generator.model:
         try:
-            generator = CascadingGenerator(OllamaGenerator(fast_model, extractive=True), generator)
+            generator = CascadingGenerator(OllamaGenerator(fast_model, extractive=True), generator,
+                bypass_complex=os.getenv('FIELDDESK_BYPASS_COMPLEX') == '1')
         except EmbeddingError:
             print('Fast model unavailable: retaining the primary model.')
 uvicorn.run(create_app(rag_embedder=embedder, rag_generator=generator), host='127.0.0.1', port=8101)

@@ -188,6 +188,7 @@ def main():
     parser.add_argument('--confirm-heldout',action='store_true')
     parser.add_argument('--retrieval-only',action='store_true')
     parser.add_argument('--fast-generation-model')
+    parser.add_argument('--bypass-complex',action='store_true')
     parser.add_argument('--postgres',action='store_true')
     parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args()
@@ -199,7 +200,7 @@ def main():
         if not generator or args.fast_generation_model == generator.model:
             parser.error('Fast routing requires a distinct primary and fast generation model')
         generator=CascadingGenerator(OllamaGenerator(args.fast_generation_model, extractive=True),
-                                      generator)
+                                      generator, bypass_complex=args.bypass_complex)
     report=evaluate(embedder,generator,args.split,args.postgres,version=args.version)
     report['execution']='actual local Ollama embeddings only; generation not run' if args.retrieval_only else 'actual local Ollama embeddings and generation'
     args.output.parent.mkdir(parents=True,exist_ok=True);args.output.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
