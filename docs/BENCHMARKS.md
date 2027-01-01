@@ -12,6 +12,16 @@ Across 648 labelled test questions, BM25 retrieved at least one relevant passage
 
 [Raw metrics and per-query scores](fiqa.json) · [Evaluation code](../bench_fiqa.py) · [Service](../rag.py)
 
+## Permission tests on 100,000 synthetic documents
+
+In a separate PostgreSQL 17 and pgvector run, 1,000 reader identities each had grants for 100 synthetic records. The first 500 readers issued one targeted query each. All 512 returned rows belonged to the requesting reader. After revoking the first result for every tenth reader, none of 50 follow-up probes returned the revoked document or another reader's content. Median query time was 56.89 ms and p95 was 73.49 ms, including connection setup for each request. The requests were sequential.
+
+The [test fixture](../bench_scoped.py) bulk-loads ready versions with deterministic hash vectors and a partial index on active grants. This checks the service's retrieval method, excluding HTTP authentication, document ingestion and answer generation. Each query includes a unique identifier. These cases measure permission enforcement under controlled conditions, not semantic relevance. [Raw counters](scoped.json)
+
+The first run stopped at reader 120. The two tokens in its query cancelled in the signed hash vector. The empty vector caused retrieval to return before keyword search ran. Fusion now uses the permitted lexical candidates in this case. Regression tests cover both database backends and revocation. The reported measurements come from the full rerun on a fresh database.
+
+To reproduce, set SCOPED_TEST_DSN to a fresh, disposable pgvector database and run `python bench_scoped.py` with the project dependencies. The fixture creates tables and persists test data, so discard the test database afterwards.
+
 ## Reproduce the offline comparison
 
 Use Python 3.12 and the project requirements. Download the [BEIR FiQA archive](https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/fiqa.zip) from the [BEIR collection](https://github.com/beir-cellar/beir).

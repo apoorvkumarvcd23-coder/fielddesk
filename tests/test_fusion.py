@@ -36,8 +36,14 @@ def test_permission_and_lexical_rescue(tmp_path,postgres):
     assert not RagService(db,model,threshold=.999).retrieve(user,'AC398')
     service=RagService(db,model,threshold=.999,fusion=True)
     assert [r['document_id'] for r in service.retrieve(user,'AC398')]==[wanted]
+    class ZeroQuery(HashEmbedder):
+        def embed_query(self, text):
+            return [0.0]*self.space.dimensions
+    zero=RagService(db,ZeroQuery(),fusion=True)
+    assert [r['document_id'] for r in zero.retrieve(user,'AC398')]==[wanted]
     set_grant(db,wanted,user,False)
     assert not service.retrieve(user,'AC398')
+    assert not zero.retrieve(user,'AC398')
 
 def test_direct_route():
     class Model:

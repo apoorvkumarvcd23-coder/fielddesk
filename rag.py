@@ -122,7 +122,7 @@ class RagService:
         if self.embedder.space != space:
             raise EmbeddingError('model_changed')
         validate_vectors([vector], 1, space.dimensions)
-        if not any(vector):
+        if not any(vector) and not self.fusion:
             return []
         with self.db.connect() as conn:
             registered = self.db.run(conn, 'SELECT * FROM embedding_spaces WHERE id=?', (space.id,)).fetchone()
@@ -142,6 +142,8 @@ class RagService:
                           SELECT {FIELDS},NULL AS score,ts_rank({lex},(SELECT q FROM query)) AS lexical_score
                           {EVIDENCE_SQL} AND {lex} @@ (SELECT q FROM query)
                           ORDER BY lexical_score DESC,c.id LIMIT 32""",(' | '.join(terms),*params)).fetchall()]
+                if not any(vector):
+                    return fuse([], lexical)
                 rows = self.db.run(conn, f'''SELECT {FIELDS},1-(e.embedding <=> ?::vector) AS score
                     {EVIDENCE_SQL} ORDER BY e.embedding <=> ?::vector,c.id LIMIT {limit}''',
                     (json.dumps(vector), *params, json.dumps(vector))).fetchall()
@@ -160,6 +162,8 @@ class RagService:
                     found = [r for r in rows if words.intersection(
                         re.findall(r'\w+', (r['title']+' '+r['text']).casefold()))]
                     lexical = rerank_bm25(found,question)[:32]
+                    if not norm:
+                        return fuse([], lexical)
                 rows = rows[:limit]
         eligible = [r for r in rows if r['score'] is not None and r['score'] >= self.threshold]
         if self.fusion:
